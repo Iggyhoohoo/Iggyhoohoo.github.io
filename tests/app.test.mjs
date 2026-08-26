@@ -9,6 +9,8 @@ const {
   BACKUP_APP,
   BACKUP_VERSION,
   scenes,
+  trainingVisuals,
+  trainingVisualsForScene,
   createContent,
   normalizeContent,
   safeTrainingEntry,
@@ -201,6 +203,19 @@ test("姐妹训练问答能匹配场景并生成动作与安全入口", () => {
   assert.equal(entry.searchParams.get("source"), "public_planner");
   assert.equal(entry.searchParams.get("content_id"), "plan-1");
   assert.equal(entry.searchParams.has("condition"), false);
+});
+
+test("首页训练图谱包含原创素材、组次、替代动作和场景映射", () => {
+  assert.equal(trainingVisuals.length, 3);
+  trainingVisuals.forEach(item => {
+    assert.match(item.image, /^\.\/assets\/training\/.+\.jpg$/);
+    assert.match(item.prescription, /组/);
+    assert.ok(item.alternative.length > 0);
+    assert.ok(item.answers.goal);
+  });
+  assert.deepEqual(trainingVisualsForScene("glutes-20-min-low-quads").map(item => item.id), ["hip-thrust", "dumbbell-rdl"]);
+  assert.deepEqual(trainingVisualsForScene("shoulders-low-trap-compensation").map(item => item.id), ["lateral-raise"]);
+  assert.deepEqual(trainingVisualsForScene("first-gym-visit"), []);
 });
 
 test("经期状态优先匹配可调整计划且不会进入公开链接", () => {
