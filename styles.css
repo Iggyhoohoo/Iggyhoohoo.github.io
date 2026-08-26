@@ -177,6 +177,139 @@ main {
   line-height: 1.9;
 }
 
+.home-hero, .creator-hero, .planner-hero {
+  display: grid;
+  gap: 1.25rem;
+  overflow: hidden;
+  border-radius: 32px;
+  background: var(--ink);
+  padding: clamp(1.4rem, 5vw, 4rem);
+  color: white;
+  box-shadow: var(--shadow);
+}
+.home-copy h1, .creator-hero h1, .planner-hero h1 {
+  margin: 1rem 0;
+  font-size: clamp(2.4rem, 7vw, 5rem);
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+}
+.home-copy > p, .creator-hero > div > p, .planner-hero > div > p {
+  max-width: 720px;
+  color: rgba(255, 255, 255, 0.72);
+  line-height: 1.85;
+}
+.role-grid { display: grid; gap: 0.9rem; }
+.role-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  background: white;
+  padding: 1.25rem;
+  color: var(--ink);
+}
+.role-card.member-role { background: var(--sand); }
+.role-number {
+  position: absolute;
+  top: 0.6rem;
+  right: 1rem;
+  color: rgba(24, 37, 31, 0.1);
+  font-size: 3rem;
+  font-weight: 900;
+}
+.role-card h2 { margin: 0.5rem 0; font-size: 1.7rem; }
+.role-card > p:not(.eyebrow) { color: var(--muted); line-height: 1.65; }
+.role-card ul { margin: 1rem 0 1.25rem; padding-left: 1.2rem; color: var(--muted); font-size: 0.8rem; line-height: 1.8; }
+.clarity-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+.clarity-strip div { display: grid; gap: 0.25rem; border-radius: 18px; background: rgba(255,255,255,.72); padding: 1rem; }
+.clarity-strip strong { font-size: 1.05rem; }
+.clarity-strip span { color: var(--muted); font-size: 0.72rem; }
+.journey-grid { display: grid; gap: 0.85rem; }
+.journey-card { padding: 1.25rem; box-shadow: none; }
+.journey-card > span { color: var(--coral); font-size: 0.72rem; font-weight: 800; }
+.journey-card h3 { margin: 0.65rem 0; line-height: 1.45; }
+.journey-card p { margin: 0; color: var(--muted); line-height: 1.7; }
+
+.creator-hero { align-items: center; }
+.creator-kicker { margin: 1.4rem 0 -.7rem; color: var(--coral) !important; font-weight: 800; }
+.today-ticket {
+  display: grid;
+  gap: 0.8rem;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 26px;
+  background: rgba(255,255,255,.1);
+  padding: 1.3rem;
+}
+.today-ticket > span { color: rgba(255,255,255,.58); font-size: .72rem; }
+.today-ticket > strong { font-size: clamp(1.35rem, 4vw, 2.2rem); line-height: 1.35; }
+.today-ticket > p { margin: 0; color: rgba(255,255,255,.68); }
+.today-ticket > div { display: flex; align-items: baseline; gap: .45rem; border-top: 1px solid rgba(255,255,255,.14); padding-top: 1rem; }
+.today-ticket b { font-size: 2rem; }
+.today-ticket small { color: rgba(255,255,255,.6); }
+.dashboard-grid { display: grid; gap: 1rem; }
+.mission-panel, .week-panel, .business-panel { padding: 1.25rem; }
+.mission-steps { display: grid; margin: 1.25rem 0 0; padding: 0; gap: .65rem; list-style: none; }
+.mission-steps li { display: grid; grid-template-columns: auto 1fr; gap: .85rem; border-radius: 18px; background: rgba(24,37,31,.04); padding: .9rem; color: var(--muted); }
+.mission-steps li > span { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: white; font-weight: 800; }
+.mission-steps li.current { border: 1px solid rgba(199,104,83,.24); background: var(--coral-soft); color: var(--ink); }
+.mission-steps li.current > span { border-color: var(--coral); background: var(--coral); color: white; }
+.mission-steps li.done { color: var(--ink); }
+.mission-steps li.done > span { border-color: var(--forest); background: var(--forest); color: white; }
+.mission-steps strong { display: block; margin-top: .1rem; }
+.mission-steps p { margin: .35rem 0 0; font-size: .75rem; line-height: 1.55; }
+.week-score { display: flex; align-items: baseline; gap: .35rem; margin: .8rem 0 1rem; }
+.week-score strong { font-size: 3rem; }
+.week-score span { color: var(--muted); }
+.week-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: .32rem; }
+.week-row div { display: grid; min-width: 0; justify-items: center; gap: .25rem; border-radius: 14px; background: rgba(24,37,31,.05); padding: .6rem .15rem; color: var(--muted); }
+.week-row div.generated { background: var(--sand); color: var(--ink); }
+.week-row div.published { background: var(--forest); color: white; }
+.week-row small { font-size: .58rem; }
+.week-row span { min-height: .8rem; font-weight: 900; }
+.business-panel h2 { margin: .55rem 0; }
+.setup-pills { display: flex; gap: .45rem; margin-top: 1rem; }
+.setup-pills span { border-radius: 999px; background: var(--coral-soft); padding: .45rem .75rem; color: #874331; font-size: .72rem; font-weight: 800; }
+.setup-pills span.done { background: var(--mist); color: var(--forest); }
+
+.planner-hero { align-items: center; }
+.planner-promise { display: grid; justify-items: start; gap: .35rem; border: 1px solid rgba(255,255,255,.16); border-radius: 24px; background: rgba(255,255,255,.09); padding: 1.35rem; }
+.planner-promise strong { font-size: 3.4rem; }
+.planner-promise span { font-size: 1rem; font-weight: 750; }
+.planner-promise small { color: rgba(255,255,255,.58); }
+.planner-form { display: grid; gap: 1rem; }
+.planner-question { min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: 24px; background: rgba(255,255,255,.78); padding: 1rem; }
+.planner-question legend { padding: 0 .35rem; font-size: 1.05rem; font-weight: 850; }
+.choice-grid { display: grid; gap: .55rem; margin-top: .6rem; }
+.choice-card { display: grid; gap: .25rem; min-height: 74px; border: 1px solid var(--line); border-radius: 16px; background: white; padding: .8rem; color: var(--ink); text-align: left; cursor: pointer; }
+.choice-card span { color: var(--muted); font-size: .7rem; line-height: 1.45; }
+.choice-card.selected { border-color: var(--forest); background: var(--mist); box-shadow: inset 0 0 0 1px var(--forest); }
+.planner-submit { display: flex; flex-direction: column; gap: .8rem; border-radius: 24px; background: var(--ink); padding: 1.2rem; color: white; }
+.planner-submit > div { display: grid; gap: .3rem; }
+.planner-submit span { color: rgba(255,255,255,.62); font-size: .72rem; }
+.planner-submit .btn.primary { border-color: white; background: white; color: var(--ink); }
+.plan-result { scroll-margin-top: 90px; }
+.plan-result-grid { display: grid; gap: 1rem; }
+.exercise-panel, .paid-offer { padding: 1.2rem; }
+.exercise-list { display: grid; margin: 0; padding: 0; gap: .65rem; list-style: none; }
+.exercise-list li { display: grid; grid-template-columns: auto 1fr; gap: .8rem; border-radius: 18px; background: var(--mist); padding: .9rem; }
+.exercise-list li > span { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: white; color: var(--forest); font-size: .72rem; font-weight: 850; }
+.exercise-list li div { display: grid; gap: .28rem; }
+.exercise-list b { color: var(--coral); font-size: .78rem; }
+.exercise-list p { margin: 0; color: var(--muted); font-size: .75rem; line-height: 1.55; }
+.exercise-list small { color: var(--forest); }
+.notice.subtle { margin-top: 1rem; background: rgba(244,234,214,.72); color: var(--ink); }
+.paid-offer { align-self: start; background: var(--ink); color: white; }
+.paid-offer h3 { margin: 1rem 0 .5rem; font-size: 1.8rem; }
+.paid-offer > p, .paid-offer li { color: rgba(255,255,255,.68); line-height: 1.6; }
+.paid-offer ul { padding-left: 1.2rem; }
+.offer-price { margin: 1rem 0; font-size: 1.6rem; font-weight: 850; }
+.paid-offer .field-help { color: rgba(255,255,255,.55); }
+.training-plan { margin-top: 1.5rem; }
+.paid-next { display: flex; flex-direction: column; align-items: start; gap: .8rem; margin-top: 1.5rem; border-radius: 20px; background: var(--mist); padding: 1rem; }
+.paid-next h2 { margin: .7rem 0 .3rem; }
+.paid-next p { margin: 0; color: var(--muted); }
+.technical-details { margin-top: 1rem; color: var(--muted); font-size: .76rem; }
+.technical-details summary { cursor: pointer; font-weight: 700; }
+
 .badge {
   display: inline-flex;
   align-items: center;
@@ -654,6 +787,16 @@ body.training-mode > footer { justify-content: center; }
 @media (min-width: 700px) {
   main { padding-inline: 1.5rem; }
   .hero { grid-template-columns: 1.1fr 0.9fr; }
+  .home-hero { grid-template-columns: minmax(0, .9fr) minmax(420px, 1.1fr); align-items: center; }
+  .role-grid { grid-template-columns: 1fr 1fr; }
+  .clarity-strip { grid-template-columns: repeat(4, 1fr); }
+  .journey-grid { grid-template-columns: repeat(3, 1fr); }
+  .creator-hero, .planner-hero { grid-template-columns: minmax(0, 1.2fr) minmax(300px, .8fr); }
+  .dashboard-grid { grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr); }
+  .choice-grid { grid-template-columns: repeat(2, 1fr); }
+  .planner-question:first-child .choice-grid { grid-template-columns: repeat(3, 1fr); }
+  .planner-submit, .paid-next { flex-direction: row; align-items: center; justify-content: space-between; }
+  .plan-result-grid { grid-template-columns: minmax(0, 1.2fr) minmax(300px, .8fr); }
   .scene-grid { grid-template-columns: repeat(2, 1fr); }
   .scene-detail { grid-template-columns: 0.8fr 1.2fr; }
   .scene-detail dl, .conditions { grid-template-columns: 1fr 1fr; }
@@ -679,6 +822,8 @@ body.training-mode > footer { justify-content: center; }
 @media (min-width: 1050px) {
   .scene-grid { grid-template-columns: repeat(3, 1fr); }
   .capability-grid { grid-template-columns: repeat(3, 1fr); }
+  .choice-grid { grid-template-columns: repeat(4, 1fr); }
+  .planner-question:first-child .choice-grid { grid-template-columns: repeat(5, 1fr); }
 }
 
 @media (max-width: 640px) {
@@ -689,6 +834,12 @@ body.training-mode > footer { justify-content: center; }
   .progress strong { display: none; }
   .progress li:not(:last-child)::after { right: 0.35rem; left: 2.4rem; }
   .hero { min-height: 470px; border-radius: 26px; }
+  .home-hero, .creator-hero, .planner-hero { border-radius: 26px; }
+  .home-copy h1 { font-size: 2.4rem; }
+  .creator-hero h1, .planner-hero h1 { font-size: clamp(2.35rem, 12vw, 3.4rem); }
+  .role-card .btn { min-height: 50px; }
+  .section-head .badge { flex: 0 0 auto; }
+  .planner-submit .btn { width: 100%; }
   .section-head.editor-heading { align-items: start; flex-direction: column; }
   .actions:not(.compact) .btn { width: 100%; }
   .actions.compact .btn { flex: 1 1 100%; }

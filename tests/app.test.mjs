@@ -12,6 +12,13 @@ const {
   createContent,
   normalizeContent,
   safeTrainingEntry,
+  localDateKey,
+  dailySceneFor,
+  missionStage,
+  recentMissionDays,
+  safeOfferConfig,
+  recommendScene,
+  createTrainingPlan,
   scanRisks,
   fullCopy,
   publishChecklist,
@@ -165,4 +172,48 @@ test("版本化备份可解析并按更新时间安全合并", () => {
   assert.match(merged[0].trainingEntry, /^https:\/\//);
   assert.throws(() => parseBackupText("{broken"), /有效的 JSON/);
   assert.throws(() => parseBackupText(JSON.stringify({ app: "other", version: 1, records: [] })), /不受支持/);
+});
+
+test("日更日期使用本地日历且每日选题稳定", () => {
+  const date = new Date(2026, 7, 26, 23, 30, 0);
+  assert.equal(localDateKey(date), "2026-08-26");
+  assert.equal(dailySceneFor("2026-08-26").sceneId, dailySceneFor("2026-08-26").sceneId);
+  assert.equal(recentMissionDays(date, 7).length, 7);
+  assert.equal(recentMissionDays(date, 7).at(-1), "2026-08-26");
+});
+
+test("日更任务状态区分生成、素材准备和人工发布", () => {
+  const content = createContent(scenes[0], "https://example.test/");
+  assert.equal(missionStage(null), 0);
+  assert.equal(missionStage(content), 1);
+  content.status = "素材已导出";
+  assert.equal(missionStage(content), 2);
+  content.status = "已人工发布（本机标记）";
+  assert.equal(missionStage(content), 3);
+});
+
+test("姐妹训练问答能匹配场景并生成动作与安全入口", () => {
+  const answers = { goal: "glutes", duration: "20", place: "gym", equipment: "dumbbell", condition: "normal" };
+  assert.equal(recommendScene(answers).sceneId, "glutes-20-min-low-quads");
+  const plan = createTrainingPlan(answers, "plan-1", "https://example.test/");
+  const entry = new URL(plan.trainingEntry);
+  assert.equal(plan.exercises.length, 3);
+  assert.equal(entry.searchParams.get("source"), "public_planner");
+  assert.equal(entry.searchParams.get("content_id"), "plan-1");
+  assert.equal(entry.searchParams.has("condition"), false);
+});
+
+test("经期状态优先匹配可调整计划且不会进入公开链接", () => {
+  const answers = { goal: "full-body", duration: "30", place: "home", equipment: "none", condition: "period-normal" };
+  const plan = createTrainingPlan(answers, "plan-sensitive", "https://example.test/");
+  assert.equal(plan.sceneId, "period-normal-day");
+  assert.equal(new URL(plan.trainingEntry).search.includes("period"), false);
+  assert.equal(new URL(plan.trainingEntry).searchParams.get("scene_id"), "adaptive-full-body");
+  assert.equal(new URL(plan.trainingEntry).searchParams.has("condition"), false);
+});
+
+test("付费承接配置只接受安全的公开链接", () => {
+  assert.equal(safeOfferConfig({ checkoutUrl: "javascript:alert(1)" }).checkoutUrl, "");
+  assert.equal(safeOfferConfig({ checkoutUrl: "https://pay.example.test/item", offerPrice: "¥39" }).checkoutUrl, "https://pay.example.test/item");
+  assert.equal(safeOfferConfig({ checkoutUrl: "https://user:pass@pay.example.test/item" }).checkoutUrl, "");
 });

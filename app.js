@@ -6,6 +6,9 @@ const CARD_HEIGHT = 1440;
 const BACKUP_APP = "she-kailian-content-workbench";
 const BACKUP_VERSION = 1;
 const MAX_BACKUP_BYTES = 2 * 1024 * 1024;
+const DAILY_MISSION_KEY = "she-kailian-daily-missions-v1";
+const DAILY_MISSION_DAYS = 45;
+const PUBLIC_SCENE_ALIASES = { "period-normal-day": "adaptive-full-body" };
 const palettes = ["#e9f0ea", "#f4efe5", "#e7eef2", "#f5e8e1"];
 
 const scenes = [
@@ -26,12 +29,65 @@ const riskRules = [
   { id: "guarantee", label: "结果保证", pattern: /(保证|一定能|百分百).{0,8}(瘦|塑形|见效|增肌)/ }
 ];
 
+const plannerOptions = {
+  goal: [
+    ["beginner", "第一次开始", "想先熟悉训练节奏"],
+    ["glutes", "练臀", "臀部发力和髋伸为主"],
+    ["shoulders", "练肩", "动作稳定，不追重量"],
+    ["full-body", "全身活动", "今天想把身体动起来"],
+    ["return", "恢复训练", "停了一阵，先找回节奏"]
+  ],
+  duration: [["15", "15 分钟", "快速完成"], ["20", "20 分钟", "刚好一组主训练"], ["30", "30 分钟", "从热身到收尾"], ["40", "40 分钟", "更完整的安排"]],
+  place: [["gym", "健身房", "可以使用公共器械"], ["home", "在家", "需要更少器械"]],
+  equipment: [["none", "徒手", "不依赖器械"], ["dumbbell", "哑铃/弹力带", "轻器械可用"], ["machines", "固定器械", "健身房器械可用"]],
+  condition: [["normal", "状态正常", "按正常余量安排"], ["low", "今天有点累", "减少动作和组数"], ["period-normal", "经期但状态正常", "按体感保留调整空间"]]
+};
+
+const exercisePlans = {
+  "first-gym-visit": [
+    ["低强度热身", "5–6 分钟", "跑步机慢走或单车；能正常说话的强度", "原地踏步"],
+    ["坐姿腿举", "3 组 × 10 次", "先调座椅，再用能稳定完成的重量", "抱铃箱式深蹲"],
+    ["坐姿划船", "3 组 × 10 次", "肩膀放松，手肘向后带", "单臂哑铃划船"],
+    ["坐姿推胸", "2 组 × 10 次", "动作范围舒适，不锁死手肘", "斜板俯卧撑"]
+  ],
+  "glutes-20-min-low-quads": [
+    ["臀桥或臀推", "3 组 × 10 次", "顶端停 1 秒，腰部不必过度反弓", "地面臀桥"],
+    ["哑铃罗马尼亚硬拉", "3 组 × 10 次", "髋部向后，重量贴近腿", "弹力带早安式"],
+    ["髋外展", "3 组 × 12 次", "动作慢一点，不借惯性弹开", "侧卧髋外展"],
+    ["绳索后踢", "2 组 × 12 次/侧", "骨盆保持稳定，动作幅度不用大", "四点跪姿后抬腿"]
+  ],
+  "shoulders-low-trap-compensation": [
+    ["靠墙滑手", "2 组 × 8 次", "先感受肩胛自然转动", "站姿肩胛绕环"],
+    ["哑铃侧平举", "3 组 × 12 次", "降重量，手臂抬到舒适范围", "单臂绳索侧平举"],
+    ["坐姿哑铃推举", "2 组 × 10 次", "保持呼吸，不用追求完全伸直", "器械推肩"],
+    ["反向飞鸟", "3 组 × 12 次", "胸口有支撑时更容易稳定", "绳索面拉"]
+  ],
+  "equipment-occupied": [
+    ["动态热身", "5 分钟", "先完成关节活动，不守着器械等", "原地活动"],
+    ["哑铃罗马尼亚硬拉", "3 组 × 10 次", "用髋伸替代被占用的后侧链器械", "弹力带早安式"],
+    ["单臂哑铃划船", "3 组 × 10 次/侧", "用长凳或固定支撑稳定身体", "弹力带划船"],
+    ["哑铃地板卧推", "3 组 × 10 次", "地面限制动作范围，保持手腕中立", "斜板俯卧撑"]
+  ],
+  "period-normal-day": [
+    ["轻松热身", "5–8 分钟", "边活动边确认今天的真实体感", "原地慢走"],
+    ["箱式深蹲", "2 组 × 10 次", "选择舒服的幅度和重量", "坐站练习"],
+    ["哑铃划船", "2 组 × 10 次/侧", "呼吸顺畅，不憋气硬撑", "弹力带划船"],
+    ["臀桥", "2 组 × 12 次", "动作可控即可，不追求灼烧感", "髋部活动"]
+  ],
+  "return-after-week-off": [
+    ["低强度热身", "6 分钟", "用熟悉动作重新检查状态", "慢走加动态活动"],
+    ["腿举", "2 组 × 10 次", "使用停练前更轻的重量", "箱式深蹲"],
+    ["坐姿划船", "2 组 × 10 次", "每组留出 2–3 次余量", "哑铃划船"],
+    ["坐姿推胸", "2 组 × 10 次", "总量先减，不补缺席训练", "斜板俯卧撑"]
+  ]
+};
+
 function scene(sceneId, contentTheme, trainingGoal, durationMinutes, environment, equipment, todayState, specialRequirements, titles) {
   return { sceneId, contentTheme, trainingGoal, durationMinutes, environment, equipment, todayState, specialRequirements, titles };
 }
 
 let state = {
-  view: "workbench",
+  view: "home",
   selectedSceneId: scenes[0].sceneId,
   content: null,
   cardIndex: 0,
@@ -40,7 +96,10 @@ let state = {
   trainingMessage: "",
   historyQuery: "",
   historySceneId: "all",
-  historyStatus: "all"
+  historyStatus: "all",
+  dailyContentId: null,
+  plannerAnswers: { goal: "beginner", duration: "20", place: "gym", equipment: "machines", condition: "normal" },
+  plannerResult: null
 };
 
 function uid() {
@@ -180,13 +239,141 @@ function upsert(content) {
   return saveRecords(next);
 }
 
-function trainingEntryFor(sceneData, contentId, baseHref) {
+function localDateKey(date = new Date()) {
+  const local = new Date(date);
+  const year = local.getFullYear();
+  const month = String(local.getMonth() + 1).padStart(2, "0");
+  const day = String(local.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function dateFromKey(dateKey) {
+  const [year, month, day] = String(dateKey).split("-").map(Number);
+  return new Date(year, month - 1, day, 12, 0, 0, 0);
+}
+
+function dailySceneFor(dateKey) {
+  const date = dateFromKey(dateKey);
+  const seed = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+  return scenes[Math.abs(seed) % scenes.length];
+}
+
+function dailyMissions() {
+  if (typeof localStorage === "undefined") return {};
+  try {
+    const parsed = JSON.parse(localStorage.getItem(DAILY_MISSION_KEY) || "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveDailyMissions(missions) {
+  if (typeof localStorage === "undefined") return false;
+  try {
+    const entries = Object.entries(missions).sort(([a], [b]) => b.localeCompare(a)).slice(0, DAILY_MISSION_DAYS);
+    localStorage.setItem(DAILY_MISSION_KEY, JSON.stringify(Object.fromEntries(entries)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function ensureDailyDraft(dateKey = localDateKey()) {
+  const missions = dailyMissions();
+  const all = records();
+  const existing = all.find(content => content.contentId === missions[dateKey]);
+  if (existing) return existing;
+  const draft = createContent(dailySceneFor(dateKey));
+  upsert(draft);
+  missions[dateKey] = draft.contentId;
+  saveDailyMissions(missions);
+  return draft;
+}
+
+function missionStage(content) {
+  const status = content?.status || "";
+  if (status.startsWith("已人工发布")) return 3;
+  if (status.includes("导出") || status.includes("分享")) return 2;
+  return content ? 1 : 0;
+}
+
+function recentMissionDays(endDate = new Date(), count = 7) {
+  return Array.from({ length: count }, (_, index) => {
+    const date = new Date(endDate);
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() - (count - index - 1));
+    return localDateKey(date);
+  });
+}
+
+function safeOfferConfig(raw = globalThis.SHE_KAILIAN_CONFIG) {
+  const source = raw && typeof raw === "object" ? raw : {};
+  let checkoutUrl = "";
+  try {
+    const url = new URL(String(source.checkoutUrl || ""));
+    if (["http:", "https:"].includes(url.protocol) && !url.username && !url.password) checkoutUrl = String(url);
+  } catch {
+    checkoutUrl = "";
+  }
+  return {
+    name: textValue(source.offerName, "7 天连续训练计划", 120),
+    price: textValue(source.offerPrice, "价格待确认", 80),
+    summary: textValue(source.offerSummary, "每天一份清楚、可调整的训练安排。", 300),
+    checkoutUrl
+  };
+}
+
+function recommendScene(answers) {
+  const input = { goal: "beginner", duration: "20", place: "gym", equipment: "machines", condition: "normal", ...(answers || {}) };
+  const goalScene = {
+    beginner: "first-gym-visit",
+    glutes: "glutes-20-min-low-quads",
+    shoulders: "shoulders-low-trap-compensation",
+    "full-body": "equipment-occupied",
+    return: "return-after-week-off"
+  };
+  const duration = Number(input.duration) || 20;
+  const scored = scenes.map(sceneData => {
+    let score = sceneData.sceneId === goalScene[input.goal] ? 60 : 0;
+    score -= Math.abs(sceneData.durationMinutes - duration) * 0.7;
+    if (input.condition === "period-normal" && sceneData.sceneId === "period-normal-day") score += 80;
+    if (input.condition === "low" && sceneData.sceneId === "return-after-week-off") score += 28;
+    if (input.place === "home" && ["period-normal-day", "equipment-occupied"].includes(sceneData.sceneId)) score += 16;
+    if (input.equipment === "none" && ["period-normal-day", "equipment-occupied"].includes(sceneData.sceneId)) score += 18;
+    if (input.equipment === "machines" && sceneData.equipment.some(item => /器械|髋外展机/.test(item))) score += 10;
+    if (input.equipment === "dumbbell" && sceneData.equipment.some(item => /哑铃|弹力带/.test(item))) score += 10;
+    return { sceneData, score };
+  });
+  return scored.sort((a, b) => b.score - a.score || a.sceneData.durationMinutes - b.sceneData.durationMinutes)[0].sceneData;
+}
+
+function createTrainingPlan(answers, planId = uid(), baseHref) {
+  const normalizedAnswers = { goal: "beginner", duration: "20", place: "gym", equipment: "machines", condition: "normal", ...(answers || {}) };
+  const sceneData = recommendScene(normalizedAnswers);
+  const requestedDuration = Number(normalizedAnswers.duration) || sceneData.durationMinutes;
+  const exerciseCount = requestedDuration <= 20 ? 3 : 4;
+  const exercises = (exercisePlans[sceneData.sceneId] || []).slice(0, exerciseCount).map(([name, prescription, cue, alternative]) => ({ name, prescription, cue, alternative }));
+  const entry = trainingEntryFor(sceneData, planId, baseHref, "public_planner", requestedDuration, PUBLIC_SCENE_ALIASES[sceneData.sceneId] || sceneData.sceneId);
+  return {
+    planId,
+    sceneId: sceneData.sceneId,
+    title: sceneData.contentTheme,
+    reason: normalizedAnswers.condition === "low" ? "今天状态偏低，计划会减少总量并保留余量。" : normalizedAnswers.condition === "period-normal" ? "按你今天的体感匹配，可随时减少组数或停止。" : `按你的目标和 ${requestedDuration} 分钟时间匹配。`,
+    durationMinutes: requestedDuration,
+    answers: normalizedAnswers,
+    exercises,
+    trainingEntry: entry
+  };
+}
+
+function trainingEntryFor(sceneData, contentId, baseHref, source = "xhs_content_workbench", duration = sceneData.durationMinutes, sceneId = sceneData.sceneId) {
   const fallback = "https://iggyhoohoo.github.io/";
   const base = baseHref || (typeof location !== "undefined" ? location.href : fallback);
   const trainingEntry = new URL(base, fallback);
   trainingEntry.search = "";
   trainingEntry.hash = "";
-  [["view", "training"], ["scene_id", sceneData.sceneId], ["source", "xhs_content_workbench"], ["content_id", contentId], ["duration", String(sceneData.durationMinutes)], ["goal", sceneData.trainingGoal]].forEach(([key, value]) => trainingEntry.searchParams.set(key, value));
+  [["view", "training"], ["scene_id", sceneId], ["source", source], ["content_id", contentId], ["duration", String(duration)], ["goal", sceneData.trainingGoal]].forEach(([key, value]) => trainingEntry.searchParams.set(key, value));
   return String(trainingEntry);
 }
 
@@ -365,6 +552,45 @@ function progressView(active) {
   return `<ol class="progress" aria-label="内容制作进度">${steps.map((step, index) => `<li class="${index < activeIndex ? "done" : index === activeIndex ? "current" : ""}"><span>${index < activeIndex ? "✓" : step[1]}</span><strong>${step[2]}</strong></li>`).join("")}</ol>`;
 }
 
+function homeView() {
+  return `<section class="home-hero"><div class="home-copy"><span class="badge dark">她开练 · 内容到训练</span><h1>你负责分享，<br>她们从这里开练。</h1><p>一个入口服务两件事：主理人每天准备一篇小红书内容；训练用户回答几个问题，马上拿到今天能做的计划。</p></div><div class="role-grid"><article class="role-card creator-role"><span class="role-number">01</span><p class="eyebrow">给我自己用</p><h2>今天发一条</h2><p>打开即准备今日草稿，编辑、导出图片包、复制完整文案，再去小红书确认发布。</p><ul><li>每天只生成 1 个日更任务</li><li>自动检查风险和素材完整度</li><li>记录连续发布进度</li></ul><button class="btn primary wide" data-action="enter-creator">进入我的日更运营台</button></article><article class="role-card member-role"><span class="role-number">02</span><p class="eyebrow">给姐妹们用</p><h2>帮我选训练</h2><p>不用看复杂课表，只要选择目标、时间、地点、器械和今天的状态。</p><ul><li>1 分钟完成训练匹配</li><li>得到动作、组次和替代方案</li><li>先免费体验，再决定是否连续练</li></ul><button class="btn primary wide" data-action="enter-planner">我是来选训练的</button></article></div></section><section class="section clarity-strip" aria-label="产品工作方式"><div><strong>1 条 / 天</strong><span>主理人日更任务</span></div><div><strong>6 个</strong><span>具体训练场景</span></div><div><strong>3:4</strong><span>轮播图片直接导出</span></div><div><strong>人工确认</strong><span>当前小红书发布方式</span></div></section><section class="section"><div class="section-head"><div><p class="eyebrow">两条清楚的路径</p><h2>内容负责找到人，训练负责留下人</h2></div></div><div class="journey-grid"><article class="panel journey-card"><span>主理人</span><h3>今日草稿 → 发布素材 → 小红书确认</h3><p>工作台帮你把每天要做的事情收成一个任务，不再从六个场景和几十个按钮开始。</p></article><article class="panel journey-card"><span>训练用户</span><h3>选择条件 → 获得计划 → 免费开始</h3><p>用户看到的是自己的训练问题，不会看到内容 ID、发布适配器或运营术语。</p></article><article class="panel journey-card"><span>变现</span><h3>免费体验 → 连续计划 → 正式收款入口</h3><p>当前先验证有人愿意开始训练；商品、价格和支付链接配置后，再开启真实付费按钮。</p></article></div></section>`;
+}
+
+function creatorView() {
+  const today = localDateKey();
+  const content = ensureDailyDraft(today);
+  state.dailyContentId = content.contentId;
+  const sceneData = scenes.find(item => item.sceneId === content.sceneId) || scenes[0];
+  const stage = missionStage(content);
+  const all = records();
+  const missions = dailyMissions();
+  const week = recentMissionDays(new Date(), 7).map(dateKey => {
+    const record = all.find(item => item.contentId === missions[dateKey]);
+    const date = dateFromKey(dateKey);
+    return { dateKey, record, day: new Intl.DateTimeFormat("zh-CN", { weekday: "short" }).format(date), number: date.getDate() };
+  });
+  const generatedCount = week.filter(item => item.record).length;
+  const publishedCount = week.filter(item => missionStage(item.record) === 3).length;
+  const readyCount = publishChecklist(content).filter(item => item.complete).length;
+  const offer = safeOfferConfig();
+  const dayLabel = new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric", weekday: "long" }).format(new Date());
+  return `<section class="creator-hero"><div><span class="badge dark">${esc(dayLabel)}</span><p class="creator-kicker">今天只做一件事</p><h1>${stage === 3 ? "今天已经发完了。" : "把今天这条发出去。"}</h1><p>${stage === 1 ? "今日内容已经自动准备好。先看一遍，再一次准备图片和文案。" : stage === 2 ? "图片和文案已准备。下一步是去小红书预览并由你确认发布。" : "本机已记录今天完成；明天再打开会准备下一条。"}</p><div class="actions"><button class="btn primary" data-action="open-daily">${stage === 3 ? "查看今天内容" : "继续编辑今天内容"}</button>${stage < 2 ? `<button class="btn ghost" data-action="prepare-daily" ${readyCount < 7 ? "disabled" : ""}>一键准备发布素材</button>` : `<button class="btn ghost" data-action="mark-daily-published" ${stage === 3 ? "disabled" : ""}>我已在小红书发布</button>`}</div></div><aside class="today-ticket"><span>今日选题</span><strong>${esc(content.selectedTitle)}</strong><p>${esc(sceneData.contentTheme)} · ${sceneData.durationMinutes} 分钟</p><div><b>${readyCount}/7</b><small>发布检查</small></div></aside></section><section class="section dashboard-grid"><div class="panel mission-panel"><div class="section-head"><div><p class="eyebrow">今日发布任务</p><h2>三步完成，不在按钮里迷路</h2></div><span class="badge">${esc(content.status)}</span></div><ol class="mission-steps"><li class="done"><span>✓</span><div><strong>内容已经生成</strong><p>标题、正文、7 张轮播卡和训练入口已准备。</p></div></li><li class="${stage >= 2 ? "done" : "current"}"><span>${stage >= 2 ? "✓" : "2"}</span><div><strong>准备完整发布包</strong><p>ZIP 中包含全部 PNG 和发布文案；支持时也会尝试复制文案。</p></div></li><li class="${stage >= 3 ? "done" : stage >= 2 ? "current" : ""}"><span>${stage >= 3 ? "✓" : "3"}</span><div><strong>到小红书确认发布</strong><p>当前没有官方 AppKey，仍需你在发布器内预览并确认。</p></div></li></ol><div class="actions"><button class="btn primary" data-action="${stage < 2 ? "prepare-daily" : "open-daily"}" ${stage < 2 && readyCount < 7 ? "disabled" : ""}>${stage < 2 ? "下载发布包（图片＋文案）" : "打开内容和发布助手"}</button><button class="btn" data-nav="history">查看全部内容</button></div></div><aside class="panel week-panel"><p class="eyebrow">最近 7 天</p><div class="week-score"><strong>${publishedCount}</strong><span>/ 7 天已发布</span></div><div class="week-row">${week.map(item => `<div class="${missionStage(item.record) === 3 ? "published" : item.record ? "generated" : ""}"><small>${esc(item.day)}</small><strong>${item.number}</strong><span>${missionStage(item.record) === 3 ? "✓" : item.record ? "·" : ""}</span></div>`).join("")}</div><p class="field-help">本周准备 ${generatedCount} 条、人工发布 ${publishedCount} 条；只统计当前浏览器的本机记录。</p></aside></section><section class="section dashboard-grid"><div class="panel business-panel"><p class="eyebrow">内容之后怎么变现</p><h2>把读者送到“帮我选训练”</h2><p class="muted">每篇内容都绑定一个训练场景。姐妹先免费拿到当日计划，再看到你的连续训练产品。</p><div class="actions"><button class="btn primary" data-nav="planner">体验姐妹端</button><button class="btn" data-nav="analytics">查看本机转化</button></div></div><div class="panel business-panel"><p class="eyebrow">真实付费入口</p><h2>${offer.checkoutUrl ? "已经配置" : "还差商品和收款链接"}</h2><p class="muted">${offer.checkoutUrl ? `当前承接产品：${esc(offer.name)} · ${esc(offer.price)}。` : "先确定卖什么、多少钱、如何交付和退款，再配置正式支付链接。现在不会制造假订单。"}</p><div class="setup-pills"><span class="${offer.name ? "done" : ""}">产品</span><span class="${offer.price !== "价格待确认" ? "done" : ""}">价格</span><span class="${offer.checkoutUrl ? "done" : ""}">收款</span></div></div></section><section class="notice section"><strong>小红书发布现状</strong><p>官方客户端分享能力已确认，但当前网站还没有审核通过的 AppKey。今天可用的是“自动准备内容 + 一键准备素材 + 你在小红书确认发布”，不是服务器静默发布。</p><button class="text-btn" data-nav="xhs">查看官方能力边界</button></section>`;
+}
+
+function plannerOptionGroup(field, label) {
+  return `<fieldset class="planner-question"><legend>${esc(label)}</legend><div class="choice-grid">${plannerOptions[field].map(([value, title, description]) => `<button type="button" class="choice-card ${state.plannerAnswers[field] === value ? "selected" : ""}" data-plan-field="${field}" data-plan-value="${value}" aria-pressed="${state.plannerAnswers[field] === value}"><strong>${esc(title)}</strong><span>${esc(description)}</span></button>`).join("")}</div></fieldset>`;
+}
+
+function planResultView(result) {
+  const offer = safeOfferConfig();
+  const sceneData = scenes.find(item => item.sceneId === result.sceneId) || scenes[0];
+  return `<section class="section plan-result" id="plan-result"><div class="section-head"><div><p class="eyebrow">今天适合这样练</p><h2>${esc(result.title)}</h2><p class="muted">${esc(result.reason)}</p></div><span class="badge">约 ${result.durationMinutes} 分钟</span></div><div class="plan-result-grid"><div class="panel exercise-panel"><ol class="exercise-list">${result.exercises.map((exercise, index) => `<li><span>${String(index + 1).padStart(2, "0")}</span><div><strong>${esc(exercise.name)}</strong><b>${esc(exercise.prescription)}</b><p>${esc(exercise.cue)}</p><small>没有条件时：${esc(exercise.alternative)}</small></div></li>`).join("")}</ol><div class="notice subtle"><strong>按今天的体感调整</strong><p>训练建议不是医疗诊断。出现明显疼痛、眩晕或异常不适时停止，并按需寻求专业帮助。</p></div><div class="actions"><a class="btn primary" href="${esc(result.trainingEntry)}">免费开始今天训练</a><button class="btn" data-action="reset-plan">重新选择</button></div></div><aside class="panel paid-offer"><span class="badge">连续训练</span><h3>${esc(offer.name)}</h3><p>${esc(offer.summary)}</p><div class="offer-price">${esc(offer.price)}</div><ul><li>根据时间和器械安排每天任务</li><li>每次训练都有替代动作</li><li>先完成免费体验，再决定是否加入</li></ul>${offer.checkoutUrl ? `<a class="btn primary wide" href="${esc(offer.checkoutUrl)}" target="_blank" rel="noopener noreferrer">查看并加入计划</a>` : `<button class="btn primary wide" disabled>正式收款入口待配置</button>`}<p class="field-help">${offer.checkoutUrl ? "支付和交付以正式商品页说明为准。" : "当前不收款，也不会显示假订单或假支付成功。"}</p></aside></div><div class="context-strip"><span>匹配场景：<strong>${esc(sceneData.contentTheme)}</strong></span><span>来源：姐妹自选训练</span><span>数据：当前浏览器本机体验</span></div></section>`;
+}
+
+function plannerView() {
+  return `<section class="planner-hero"><div><span class="badge dark">给今天的你</span><h1>不用懂课表，<br>我帮你选今天怎么练。</h1><p>选完目标、时间、地点、器械和状态，就会得到动作、组次和替代方案。全程不用注册。</p></div><div class="planner-promise"><strong>1 分钟</strong><span>选好今天的训练</span><small>感受因人而异，不替代医疗建议</small></div></section><section class="section planner-form" aria-label="训练计划选择">${plannerOptionGroup("goal", "1. 今天最想解决什么？")}${plannerOptionGroup("duration", "2. 你有多少时间？")}${plannerOptionGroup("place", "3. 在哪里练？")}${plannerOptionGroup("equipment", "4. 手边有什么？")}${plannerOptionGroup("condition", "5. 今天状态怎么样？")}<div class="planner-submit"><div><strong>条件选好了</strong><span>不会把经期或身体状态写进公开链接。</span></div><button class="btn primary" data-action="generate-plan">生成我的今日训练</button></div></section>${state.plannerResult ? planResultView(state.plannerResult) : ""}`;
+}
+
 function render() {
   if (typeof document === "undefined") return;
   const query = new URLSearchParams(location.search);
@@ -372,13 +598,14 @@ function render() {
   document.body.classList.toggle("training-mode", isTraining);
   document.querySelector(".topbar").hidden = isTraining;
   document.querySelectorAll("[data-nav]").forEach(button => {
-    const active = button.dataset.nav === state.view;
+    const currentNav = state.view === "workbench" ? "creator" : state.view === "analytics" ? "creator" : state.view;
+    const active = button.dataset.nav === currentNav;
     button.classList.toggle("active", active);
     button.setAttribute("aria-current", active ? "page" : "false");
   });
   if (isTraining) return renderTraining();
   const app = document.querySelector("#app");
-  app.innerHTML = state.view === "monetize" ? monetizeView() : state.view === "history" ? historyView() : state.view === "xhs" ? xhsView() : workbenchView();
+  app.innerHTML = state.view === "home" ? homeView() : state.view === "creator" ? creatorView() : state.view === "planner" ? plannerView() : state.view === "analytics" ? monetizeView() : state.view === "history" ? historyView() : state.view === "xhs" ? xhsView() : workbenchView();
   bindInputs();
   refreshDerived();
 }
@@ -452,7 +679,7 @@ function historyView() {
 }
 
 function xhsView() {
-  return `<section class="section page-intro"><span class="badge">官方能力待验证</span><h1>现在可用于人工发布，尚未接入官方自动发布。</h1><p class="muted">这里展示的是能力边界，不是授权成功页面。</p></section><section class="capability-grid section"><article class="panel capability yes"><span>可用</span><h2>内容生成</h2><p>本地模板生成，无 AI 密钥也可运行；内容仍需人工核对。</p></article><article class="panel capability yes"><span>可用</span><h2>PNG 与文案导出</h2><p>导出 1080×1440 PNG、复制标题/正文/话题/训练入口。</p></article><article class="panel capability pending"><span>设备能力</span><h2>系统分享</h2><p>手机支持时打开系统分享面板，由你选择 App 并最终确认。不等于官方 SDK。</p></article><article class="panel capability no"><span>未接入</span><h2>服务器自动发布</h2><p>没有已验证的官方凭证和接口，不会模拟登录、读取 Cookie 或调用私有接口。</p></article><article class="panel capability no"><span>未接入</span><h2>官方数据回传</h2><p>访问和训练数据是本站本机模拟，不是小红书曝光、点击或发布结果。</p></article><article class="panel capability pending"><span>待申请/待验证</span><h2>小程序或场景关联</h2><p>没有发明小红书小程序路径协议；当前只生成普通 HTTPS 场景入口。</p></article></section><section class="notice section"><strong>当前未配置小红书官方分享权限，请导出内容后手动发布。</strong><p>接入仍需要企业/应用审核、官方凭证、服务端签名、媒体托管、受支持平台确认和真机验证。</p></section>`;
+  return `<section class="section page-intro"><span class="badge">官方分享能力已确认 · 当前网站未获权</span><h1>可以申请“带素材进入发布器”，不能假装后台自动发笔记。</h1><p class="muted">2026-08-26 重新核验小红书官方分享开放平台。官方提供 Web、iOS、Android、HarmonyOS 客户端分享能力，但需要企业/应用登记、AppKey 和平台审核，用户仍需在小红书 App 内确认发布。</p></section><section class="capability-grid section"><article class="panel capability yes"><span>当前可用</span><h2>内容自动生成</h2><p>本站本地模板每天准备一条，无 AI 密钥也可运行；它不是小红书官方生成能力。</p></article><article class="panel capability yes"><span>当前可用</span><h2>图片包与文案</h2><p>一次导出全部 1080×1440 PNG，并复制完整发布文案。</p></article><article class="panel capability pending"><span>官方能力 · 待申请</span><h2>客户端分享 SDK</h2><p>可把图片或视频带入小红书 App 发布工具；需审核通过的 AppKey 和受支持运行环境。</p></article><article class="panel capability pending"><span>官方限制</span><h2>标题、正文和话题</h2><p>官方 FAQ 说明分享 SDK 已限制自动填充标题、文案和话题，因此仍需复制或人工确认。</p></article><article class="panel capability no"><span>未确认公开能力</span><h2>服务器静默自动发布</h2><p>没有查到面向一般开发者的官方接口。本站不会模拟登录、读取 Cookie 或调用私有接口。</p></article><article class="panel capability no"><span>当前没有</span><h2>官方流量和收入回传</h2><p>访问、开始和完成只是当前浏览器的本机体验，不是小红书曝光、互动或真实收入。</p></article></section><section class="notice section"><strong>今天能做到：自动准备内容，一次准备素材，再由你去小红书确认发布。</strong><p>要把“系统分享”升级为官方分享，还需要小红书审核通过的企业/应用、AppKey、服务端签名、公网媒体地址和真机验证。</p></section>`;
 }
 
 function getSessionEvents(contentId) {
@@ -471,7 +698,10 @@ function setSessionEvents(contentId, events) {
 function renderTraining() {
   const query = new URLSearchParams(location.search);
   const contentId = query.get("content_id") || "";
-  const sceneId = query.get("scene_id") || "";
+  const routeSceneId = query.get("scene_id") || "";
+  const source = query.get("source") || "";
+  const isPublicPlanner = source === "public_planner";
+  const sceneId = isPublicPlanner ? Object.entries(PUBLIC_SCENE_ALIASES).find(([, alias]) => alias === routeSceneId)?.[0] || routeSceneId : routeSceneId;
   const sceneData = scenes.find(item => item.sceneId === sceneId);
   const content = records().find(item => item.contentId === contentId);
   const visitKey = `visit-${contentId}`;
@@ -481,7 +711,10 @@ function renderTraining() {
     upsert(content);
   }
   const events = getSessionEvents(contentId);
-  document.querySelector("#app").innerHTML = `<section class="panel landing"><div class="landing-head"><span class="badge dark">她开练 · 场景训练入口</span><h1>${esc(sceneData?.contentTheme || "训练场景已带入")}</h1><p>当前入口继承内容场景；本站记录仅是本机模拟，不是小红书官方数据。</p></div><div class="landing-body">${!content ? `<div class="notice"><strong>当前设备没有找到原草稿</strong><p>链接参数仍可用于体验，但这台设备不会产生可回查的内容归因记录。</p></div>` : ""}<div class="offer"><span class="badge">${esc(content?.priceLabel || "免费体验")}</span><h2>${esc(content?.offerTitle || "领取这次训练清单")}</h2><p class="muted">${esc(content?.offerSummary || "先从当前场景的免费训练开始。")}</p><button class="btn primary" data-training="offer" ${events.offer ? "disabled" : ""}>${events.offer ? "本次已领取" : esc(content?.ctaLabel || "免费开始这次训练")}</button><p class="field-help">当前入口不收款，点击不代表收入。</p></div><div class="training-steps"><div class="${events.offer ? "done" : "active"}"><span>1</span><strong>领取清单</strong></div><div class="${events.start ? "done" : events.offer ? "active" : ""}"><span>2</span><strong>开始训练</strong></div><div class="${events.complete ? "done" : events.start ? "active" : ""}"><span>3</span><strong>完成训练</strong></div></div><h2>继承的训练条件</h2><dl class="conditions">${[["scene_id", sceneId], ["content_id", contentId], ["source", query.get("source") || ""], ["duration", query.get("duration") ? `${query.get("duration")} 分钟` : ""], ["goal", query.get("goal") || ""]].map(([key, value]) => `<div><dt>${key}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl><div class="actions"><button class="btn primary" data-training="start" ${events.start ? "disabled" : ""}>${events.start ? "本次已开始" : "体验开始训练"}</button><button class="btn" data-training="complete" ${events.complete ? "disabled" : ""}>${events.complete ? "本次已完成" : "体验完成训练"}</button><a class="btn" href="./">返回工作台</a></div><p id="training-status" class="training-status" role="status">${esc(state.trainingMessage)}</p></div></section>`;
+  const requestedDuration = Number(query.get("duration")) || sceneData?.durationMinutes || 20;
+  const planExercises = (exercisePlans[sceneId] || []).slice(0, requestedDuration <= 20 ? 3 : 4).map(([name, prescription, cue, alternative]) => ({ name, prescription, cue, alternative }));
+  const offer = safeOfferConfig();
+  document.querySelector("#app").innerHTML = `<section class="panel landing"><div class="landing-head"><span class="badge dark">她开练 · 今日训练</span><h1>${esc(sceneData?.contentTheme || "训练场景已带入")}</h1><p>${isPublicPlanner ? "这是刚刚根据你的选择生成的训练。" : "这个入口继承了笔记对应的训练场景。"} 数据只在当前浏览器记录，不是小红书官方数据。</p></div><div class="landing-body">${!content && !isPublicPlanner ? `<div class="notice"><strong>当前设备没有找到原草稿</strong><p>链接参数仍可用于体验，但这台设备不会产生可回查的内容归因记录。</p></div>` : ""}<div class="offer"><span class="badge">${esc(content?.priceLabel || "免费体验")}</span><h2>${esc(content?.offerTitle || "今天的训练清单已经准备好")}</h2><p class="muted">${esc(content?.offerSummary || `约 ${requestedDuration} 分钟，先按自己的状态完成，不用追求一次做到满分。`)}</p><button class="btn primary" data-training="offer" ${events.offer ? "disabled" : ""}>${events.offer ? "本次已领取" : esc(content?.ctaLabel || "领取并开始")}</button><p class="field-help">当前入口不收款，点击不代表收入。</p></div><div class="training-steps"><div class="${events.offer ? "done" : "active"}"><span>1</span><strong>领取清单</strong></div><div class="${events.start ? "done" : events.offer ? "active" : ""}"><span>2</span><strong>开始训练</strong></div><div class="${events.complete ? "done" : events.start ? "active" : ""}"><span>3</span><strong>完成训练</strong></div></div><section class="training-plan"><div class="section-head"><div><p class="eyebrow">动作安排</p><h2>照着顺序完成</h2></div><span class="badge">${requestedDuration} 分钟</span></div><ol class="exercise-list">${planExercises.map((exercise, index) => `<li><span>${String(index + 1).padStart(2, "0")}</span><div><strong>${esc(exercise.name)}</strong><b>${esc(exercise.prescription)}</b><p>${esc(exercise.cue)}</p><small>替代：${esc(exercise.alternative)}</small></div></li>`).join("")}</ol></section><div class="actions"><button class="btn primary" data-training="start" ${events.start ? "disabled" : ""}>${events.start ? "本次已开始" : "开始今天训练"}</button><button class="btn" data-training="complete" ${events.complete ? "disabled" : ""}>${events.complete ? "本次已完成" : "完成训练"}</button><a class="btn" href="./">返回首页</a></div><p id="training-status" class="training-status" role="status">${esc(state.trainingMessage)}</p><div class="paid-next"><div><span class="badge">下一步</span><h2>${esc(offer.name)}</h2><p>${esc(offer.summary)}</p></div>${offer.checkoutUrl ? `<a class="btn primary" href="${esc(offer.checkoutUrl)}" target="_blank" rel="noopener noreferrer">${esc(offer.price)} · 查看计划</a>` : `<button class="btn" disabled>付费入口待配置</button>`}</div><details class="technical-details"><summary>查看入口参数</summary><dl class="conditions">${[["scene_id", routeSceneId], ["content_id", contentId], ["source", source], ["duration", `${requestedDuration} 分钟`], ["goal", query.get("goal") || ""]].map(([key, value]) => `<div><dt>${key}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl></details></div></section>`;
 }
 
 function updateSaveStatus(message) {
@@ -583,6 +816,7 @@ function bindInputs() {
 async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
+    return true;
   } catch {
     const area = document.createElement("textarea");
     area.value = text;
@@ -591,8 +825,10 @@ async function copyText(text) {
     area.style.opacity = "0";
     document.body.appendChild(area);
     area.select();
-    document.execCommand("copy");
+    const copied = document.execCommand("copy");
     area.remove();
+    if (!copied) throw new Error("浏览器没有允许复制，请从发布包中的文案文件复制");
+    return true;
   }
 }
 
@@ -678,14 +914,15 @@ function zipFiles(files) {
   return new Blob([...localParts, ...centralParts, end], { type: "application/zip" });
 }
 
-async function exportAllCards(content) {
+async function exportAllCards(content, includeCopy = false) {
   const files = [];
   for (let index = 0; index < content.cards.length; index += 1) {
     const blob = await cardBlob(content, index);
     files.push({ name: `${String(index + 1).padStart(2, "0")}.png`, data: new Uint8Array(await blob.arrayBuffer()) });
   }
+  if (includeCopy) files.push({ name: "发布文案.txt", data: new TextEncoder().encode(fullCopy(content)) });
   download(zipFiles(files), `${content.contentId}-carousel.zip`);
-  return files.length;
+  return content.cards.length;
 }
 
 function duplicateContent(content) {
@@ -711,6 +948,17 @@ if (typeof document !== "undefined") {
   document.addEventListener("click", async event => {
     const nav = event.target.closest("[data-nav]");
     if (nav) { state.view = nav.dataset.nav; history.replaceState(null, "", location.pathname); render(); scrollTo(0, 0); return; }
+    const plannerChoice = event.target.closest("[data-plan-field]");
+    if (plannerChoice) {
+      const field = plannerChoice.dataset.planField;
+      if (Object.prototype.hasOwnProperty.call(state.plannerAnswers, field)) {
+        state.plannerAnswers[field] = plannerChoice.dataset.planValue;
+        state.plannerResult = null;
+        render();
+        document.querySelector(`[data-plan-field="${field}"][data-plan-value="${state.plannerAnswers[field]}"]`)?.focus();
+      }
+      return;
+    }
     const sceneButton = event.target.closest("[data-scene]");
     if (sceneButton) { state.selectedSceneId = sceneButton.dataset.scene; render(); document.querySelector(`[data-scene="${state.selectedSceneId}"]`)?.focus(); return; }
     const titleOption = event.target.closest("[data-title-option]");
@@ -766,6 +1014,39 @@ if (typeof document !== "undefined") {
     const actionButton = event.target.closest("[data-action]");
     const action = actionButton?.dataset.action;
     if (!action) return;
+    if (action === "enter-creator") { ensureDailyDraft(); state.view = "creator"; render(); scrollTo(0, 0); toast("今天的内容已经准备好"); return; }
+    if (action === "enter-planner") { state.view = "planner"; render(); scrollTo(0, 0); return; }
+    if (action === "open-daily") {
+      const daily = ensureDailyDraft();
+      state.content = daily; state.dailyContentId = daily.contentId; state.selectedSceneId = daily.sceneId; state.cardIndex = 0; state.view = "workbench"; render();
+      setTimeout(() => document.querySelector("#editor")?.scrollIntoView({ behavior: "smooth" }), 0); return;
+    }
+    if (action === "prepare-daily") {
+      const daily = ensureDailyDraft();
+      if (publishChecklist(daily).some(item => !item.complete)) { toast("今日内容还没有通过发布检查，请先编辑"); return; }
+      await runAction(actionButton, async () => {
+        let clipboardReady = false;
+        try { clipboardReady = await copyText(fullCopy(daily)); } catch { clipboardReady = false; }
+        const count = await exportAllCards(daily, true);
+        daily.status = "素材已导出"; daily.updatedAt = new Date().toISOString(); upsert(daily); state.dailyContentId = daily.contentId; render();
+        toast(clipboardReady ? `${count} 张图片和文案已打包，并已尝试复制文案` : `${count} 张图片和发布文案已完整打包`);
+      });
+      return;
+    }
+    if (action === "mark-daily-published") {
+      const daily = ensureDailyDraft();
+      if (missionStage(daily) < 2) { toast("请先准备图片和文案，再标记发布"); return; }
+      if (publishChecklist(daily).some(item => !item.complete)) { toast("请先完成发布就绪检查"); return; }
+      daily.status = "已人工发布（本机标记）"; daily.publishedAt = new Date().toISOString(); daily.updatedAt = daily.publishedAt; upsert(daily); render();
+      toast("今天已在本机标记完成；没有代替你向小红书发布"); return;
+    }
+    if (action === "generate-plan") {
+      state.plannerResult = createTrainingPlan(state.plannerAnswers);
+      render();
+      setTimeout(() => document.querySelector("#plan-result")?.scrollIntoView({ behavior: "smooth" }), 0);
+      toast("今天的训练已经匹配好"); return;
+    }
+    if (action === "reset-plan") { state.plannerResult = null; render(); scrollTo(0, 0); return; }
     if (action === "scroll-scenes") { document.querySelector("#scenes")?.scrollIntoView({ behavior: "smooth" }); return; }
     if (action === "generate") {
       state.generating = true; render();
@@ -819,5 +1100,5 @@ if (typeof document !== "undefined") {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { CARD_WIDTH, CARD_HEIGHT, BACKUP_APP, BACKUP_VERSION, scenes, createContent, normalizeContent, trainingEntryFor, safeTrainingEntry, scanRisks, fullCopy, publishChecklist, historyStatusGroup, matchesHistoryRecord, scenePerformance, createBackupBundle, parseBackupText, mergeContentRecords, moveItem, nextTrainingEvent, crc32, zipFiles, snapshotData, restoreVersion };
+  module.exports = { CARD_WIDTH, CARD_HEIGHT, BACKUP_APP, BACKUP_VERSION, scenes, plannerOptions, exercisePlans, createContent, normalizeContent, trainingEntryFor, safeTrainingEntry, localDateKey, dailySceneFor, missionStage, recentMissionDays, safeOfferConfig, recommendScene, createTrainingPlan, scanRisks, fullCopy, publishChecklist, historyStatusGroup, matchesHistoryRecord, scenePerformance, createBackupBundle, parseBackupText, mergeContentRecords, moveItem, nextTrainingEvent, crc32, zipFiles, snapshotData, restoreVersion };
 }
