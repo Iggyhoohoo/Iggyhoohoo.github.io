@@ -10,6 +10,11 @@ const DAILY_MISSION_KEY = "she-kailian-daily-missions-v1";
 const DAILY_MISSION_DAYS = 45;
 const PUBLIC_SCENE_ALIASES = { "period-normal-day": "adaptive-full-body" };
 const palettes = ["#e9f0ea", "#f4efe5", "#e7eef2", "#f5e8e1"];
+const importedPosts = typeof window !== "undefined" && Array.isArray(window.SHE_KAILIAN_IMPORTED_POSTS)
+  ? window.SHE_KAILIAN_IMPORTED_POSTS
+  : typeof module !== "undefined" && module.exports
+    ? require("./library-data.js")
+    : [];
 
 const scenes = [
   scene("first-gym-visit", "第一次去健身房", "熟悉环境并完成全身入门训练", 35, "商业健身房", ["固定器械", "哑铃"], "第一次到陌生健身房，有一点紧张", ["路线简单", "重量保守"], ["第一次去健身房，我只做这 5 件事", "健身房新手不必把所有器械都试一遍", "第一次训练，先把这份路线存下来"]),
@@ -152,7 +157,9 @@ let state = {
   historyQuery: "",
   historySceneId: "all",
   historyStatus: "all",
-  libraryTab: "movements",
+  archiveQuery: "",
+  archiveSceneId: "all",
+  libraryTab: importedPosts.length ? "archive" : "movements",
   dailyContentId: null,
   plannerAnswers: { goal: "beginner", duration: "20", place: "gym", equipment: "machines", condition: "normal" },
   plannerResult: null
@@ -217,8 +224,26 @@ function normalizedSnapshot(data, sceneData) {
     offerTitle: textValue(source.offerTitle, `领取「${sceneData.contentTheme}」训练清单`, 300),
     offerSummary: textValue(source.offerSummary, "先用免费训练体验承接内容兴趣，不要求填写手机号。", 3000),
     ctaLabel: textValue(source.ctaLabel, "免费开始这次训练", 120),
-    priceLabel: textValue(source.priceLabel, "免费体验", 120)
+    priceLabel: textValue(source.priceLabel, "免费体验", 120),
+    sourcePostId: textValue(source.sourcePostId, "", 24),
+    sourceDate: /^\d{4}-\d{2}-\d{2}$/.test(source.sourceDate || "") ? source.sourceDate : "",
+    sourceUrl: safeOwnedSourceUrl(source.sourceUrl),
+    sourceImages: (Array.isArray(source.sourceImages) ? source.sourceImages : [])
+      .filter(value => typeof value === "string" && /^\.\/assets\/library\/xhs\/[0-9a-f]{24}\/\d{2}\.webp$/.test(value))
+      .slice(0, 20)
   };
+}
+
+function safeOwnedSourceUrl(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.hostname !== "www.xiaohongshu.com" || !/^\/discovery\/item\/[0-9a-f]{24}$/.test(url.pathname)) return "";
+    url.search = "";
+    url.hash = "";
+    return String(url);
+  } catch {
+    return "";
+  }
 }
 
 function safeTrainingEntry(value, sceneData, contentId, baseHref) {
@@ -478,6 +503,58 @@ function createContentFromVisual(visual, baseHref) {
   return normalizeContent(content);
 }
 
+function importedPostCopy(post) {
+  const topics = (post?.topics || []).map(topic => `#${topic}`).join(" ");
+  return [post?.title, post?.body, topics].filter(Boolean).join("\n\n");
+}
+
+function createContentFromImportedPost(post, baseHref) {
+  const sceneData = scenes.find(item => item.sceneId === post?.sceneId) || scenes[0];
+  const content = createContent(sceneData, baseHref);
+  const sourceTitle = textValue(post?.title, "历史内容", 120);
+  const sourceBody = textValue(post?.body, "", 50000);
+  const sections = sourceBody.split(/\n{2,}/).map(value => value.trim()).filter(Boolean).slice(0, 4);
+  const footer = "历史原文由账号所有者授权导入；改写后仍需人工核对";
+  content.titles = [
+    sourceTitle,
+    `${sourceTitle}｜今天怎么练`,
+    `从「${sourceTitle.slice(0, 28)}」接一份训练计划`
+  ];
+  content.selectedTitle = sourceTitle;
+  content.body = sourceBody;
+  content.topics = [...new Set(post?.topics || [])].slice(0, 20);
+  content.commentGuide = "你更想先看动作拆解，还是直接拿一份今天能完成的训练计划？";
+  const cardSeeds = [
+    ["历史内容 · 可继续编辑", sourceTitle, sourceBody || "这篇原笔记没有单独正文，可结合原图继续编辑。"],
+    ...sections.map((section, index) => [`原文重点 ${String(index + 1).padStart(2, "0")}`, sourceTitle, section]),
+    ["原图素材", `保留 ${post?.images?.length || 0} 张历史图片`, "原图已绑定在草稿上，可在编辑页单独查看和打包下载；文字轮播仍可继续新增、删除和排序。"],
+    ["对应训练", sceneData.contentTheme, `入口会继承 ${sceneData.durationMinutes} 分钟、${sceneData.environment}和当前训练目标。`],
+    ["发布边界", "复用不等于照搬", "先核对原文中的个人经历、重量、日期和动作描述；训练建议不是医疗诊断，也不承诺绝对没有代偿。"],
+    ["下一步", "把内容兴趣接到一次具体训练", `对应场景：${sceneData.contentTheme}。发布前确认标题、正文、原图和训练入口都属于同一个主题。`]
+  ];
+  content.cards = cardSeeds.slice(0, 7).map(([kicker, title, body]) => ({ id: uid(), kicker, title, body, footer }));
+  while (content.cards.length < 7) content.cards.splice(content.cards.length - 2, 0, { id: uid(), kicker: "内容复用", title: "补充一个可执行重点", body: "从原文或原图中选择一个具体动作、顺序或替代方案，避免重复灌水。", footer });
+  content.sourcePostId = post?.id || "";
+  content.sourceDate = post?.date || "";
+  content.sourceUrl = safeOwnedSourceUrl(post?.sourceUrl);
+  content.sourceImages = Array.isArray(post?.images) ? [...post.images] : [];
+  content.updatedAt = new Date().toISOString();
+  return normalizeContent(content);
+}
+
+function matchesImportedPost(post, query = "", sceneId = "all") {
+  if (sceneId !== "all" && post.sceneId !== sceneId) return false;
+  const keyword = String(query || "").trim().toLocaleLowerCase("zh-CN");
+  if (!keyword) return true;
+  const sceneData = scenes.find(item => item.sceneId === post.sceneId);
+  return [post.title, post.body, ...(post.topics || []), sceneData?.contentTheme || ""].join("\n").toLocaleLowerCase("zh-CN").includes(keyword);
+}
+
+function formatArchiveDate(value) {
+  const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return match ? `${Number(match[2])} 月 ${Number(match[3])} 日` : "日期待核对";
+}
+
 function contentText(content) {
   if (!content) return "";
   return [content.selectedTitle, content.body, content.commentGuide, content.offerTitle, content.offerSummary, ...(content.topics || []), ...(content.cards || []).flatMap(card => [card.kicker, card.title, card.body])].join("\n");
@@ -585,7 +662,7 @@ function mergeContentRecords(existing, incoming) {
 }
 
 function snapshotData(content) {
-  return deepClone({ titles: content.titles, selectedTitle: content.selectedTitle, body: content.body, topics: content.topics, commentGuide: content.commentGuide, cards: content.cards, offerTitle: content.offerTitle, offerSummary: content.offerSummary, ctaLabel: content.ctaLabel, priceLabel: content.priceLabel });
+  return deepClone({ titles: content.titles, selectedTitle: content.selectedTitle, body: content.body, topics: content.topics, commentGuide: content.commentGuide, cards: content.cards, offerTitle: content.offerTitle, offerSummary: content.offerSummary, ctaLabel: content.ctaLabel, priceLabel: content.priceLabel, sourcePostId: content.sourcePostId, sourceDate: content.sourceDate, sourceUrl: content.sourceUrl, sourceImages: content.sourceImages });
 }
 
 function saveVersion(content) {
@@ -727,13 +804,18 @@ function checklistView(content) {
   return `<div class="checklist-summary"><div><strong>${completed} / ${items.length}</strong><span>项已就绪</span></div><progress max="${items.length}" value="${completed}" aria-label="发布准备进度"></progress></div><ul class="publish-checklist">${items.map(item => `<li class="${item.complete ? "complete" : "pending"}"><span>${item.complete ? "✓" : "!"}</span><strong>${esc(item.label)}</strong></li>`).join("")}</ul><p class="field-help">这是一份本站发布前自检，不代表小红书平台审核通过。</p>`;
 }
 
+function sourceAssetsView(content) {
+  if (!content.sourceImages?.length) return "";
+  return `<section class="panel source-assets" aria-label="历史原图参考"><div class="source-assets-head"><div><p class="eyebrow">历史原图 · 本地素材</p><h3>${content.sourceImages.length} 张图片已绑定到这份草稿</h3><p>图片来自你本人账号的公开笔记，当前已保存为本站本地资源。编辑文字不会覆盖原图。</p></div><div class="actions compact"><button class="btn" data-action="copy-source-original">复制历史原文</button><button class="btn primary" data-action="download-source-images">下载历史原图包</button>${content.sourceUrl ? `<a class="btn" href="${esc(content.sourceUrl)}" target="_blank" rel="noopener noreferrer">查看原笔记</a>` : ""}</div></div><div class="source-image-rail">${content.sourceImages.map((image, index) => `<a href="${esc(image)}" target="_blank" rel="noopener noreferrer" aria-label="打开第 ${index + 1} 张历史原图"><img src="${esc(image)}" alt="《${esc(content.selectedTitle)}》第 ${index + 1} 张历史原图" loading="lazy" decoding="async"><span>${index + 1}</span></a>`).join("")}</div><p class="field-help">历史图片按原比例保存；文字卡片导出仍保持 1080×1440。发布前请确认要使用原图还是新生成的文字轮播。</p></section>`;
+}
+
 function editorView(content, sceneData) {
   state.cardIndex = Math.min(state.cardIndex, Math.max(0, content.cards.length - 1));
   const card = content.cards[state.cardIndex];
   const versions = content.versions || [];
   const publishReady = publishChecklist(content).every(item => item.complete);
   return `<section class="section" id="editor"><div class="section-head editor-heading"><div><p class="eyebrow">编辑与预览</p><h2>发布前，把内容改成你的版本</h2></div><div class="save-meta"><span class="badge">${esc(content.status)}</span><span class="muted" data-save-status>${esc(state.saveState)}</span></div></div>
-  <div class="context-strip"><span>绑定场景：<strong>${esc(sceneData.contentTheme)}</strong></span><span>内容 ID：<code>${esc(content.contentId.slice(0, 12))}</code></span><span>更新：${formatTime(content.updatedAt)}</span></div>
+  <div class="context-strip"><span>绑定场景：<strong>${esc(sceneData.contentTheme)}</strong></span><span>内容 ID：<code>${esc(content.contentId.slice(0, 12))}</code></span><span>更新：${formatTime(content.updatedAt)}</span>${content.sourceDate ? `<span>历史来源：<strong>${esc(formatArchiveDate(content.sourceDate))}</strong></span>` : ""}</div>${sourceAssetsView(content)}
   <div class="builder"><div class="panel editor"><section class="editor-block"><div class="block-head"><div><p class="eyebrow">标题</p><h3>从三个角度中选择</h3></div><span class="count" data-title-count>${content.selectedTitle.length} 字</span></div><div class="title-options">${content.titles.map((title, index) => `<button type="button" class="title-option ${title === content.selectedTitle ? "selected" : ""}" data-title-option="${index}" aria-pressed="${title === content.selectedTitle}"><small>方案 ${index + 1}</small><strong>${esc(title)}</strong></button>`).join("")}</div><label class="label" for="selected-title">最终标题</label><input id="selected-title" class="field" data-field="selectedTitle" maxlength="60" value="${esc(content.selectedTitle)}"><p class="field-help">建议保持具体、可验证；字数仅作内部编辑提示，不代表平台限制。</p></section>
   <section class="editor-block"><div class="block-head"><label class="label" for="body-copy">正文</label><span class="count" data-body-count>${content.body.length} 字</span></div><textarea id="body-copy" class="field" data-field="body" rows="13">${esc(content.body)}</textarea><label class="label" for="topics">话题</label><input id="topics" class="field" data-field="topics" value="${esc(content.topics.map(topic => `#${topic}`).join(" "))}"><div class="field-help" data-topic-count>${content.topics.length} 个话题</div><label class="label" for="comment-guide">评论区引导</label><textarea id="comment-guide" class="field" data-field="commentGuide" rows="3">${esc(content.commentGuide)}</textarea></section>
   <section class="editor-block"><div class="block-head"><div><p class="eyebrow">轮播卡 ${state.cardIndex + 1} / ${content.cards.length}</p><h3>编辑当前卡片</h3></div><span class="count" data-card-count>${card.body.length} 字</span></div><div class="card-toolbar"><button class="icon-btn" data-card-action="previous" ${state.cardIndex === 0 ? "disabled" : ""}>上一张</button><button class="icon-btn" data-card-action="next" ${state.cardIndex === content.cards.length - 1 ? "disabled" : ""}>下一张</button><button class="icon-btn" data-card-action="move-left" ${state.cardIndex === 0 ? "disabled" : ""}>前移</button><button class="icon-btn" data-card-action="move-right" ${state.cardIndex === content.cards.length - 1 ? "disabled" : ""}>后移</button><button class="icon-btn danger" data-card-action="delete" ${content.cards.length === 1 ? "disabled" : ""}>删除</button><button class="icon-btn" data-card-action="add">新增</button></div><label class="label" for="card-kicker">眉题</label><input id="card-kicker" class="field" data-card-field="kicker" maxlength="48" value="${esc(card.kicker)}"><label class="label" for="card-title">卡片标题</label><textarea id="card-title" class="field" data-card-field="title" rows="2">${esc(card.title)}</textarea><label class="label" for="card-body">卡片正文</label><textarea id="card-body" class="field" data-card-field="body" rows="6">${esc(card.body)}</textarea></section>
@@ -774,6 +856,24 @@ function movementLibraryView() {
   return `<section class="section library-panel" role="tabpanel" aria-label="动作素材"><div class="library-summary"><div><p class="eyebrow">动作素材 · 原创图片</p><h2>图片、动作和介绍放在同一张卡里</h2><p class="muted">不需要再去不同页面找素材。每个动作都能直接转成一篇内容，或生成对应的训练计划。</p></div><div><strong>${trainingVisuals.length}</strong><span>个可直接使用的动作</span></div></div><div class="movement-library-grid">${trainingVisuals.map(movementLibraryCard).join("")}</div><p class="field-help">彩色区域只作动作关注方向提示，不代表唯一发力区域或效果保证。后续新增图片时，可继续按同样的数据结构扩充。</p></section>`;
 }
 
+function importedPostCard(post, index) {
+  const sceneData = scenes.find(item => item.sceneId === post.sceneId) || scenes[0];
+  const excerpt = post.body ? `${post.body.slice(0, 150)}${post.body.length > 150 ? "…" : ""}` : "这篇笔记没有单独正文，主要内容在图片与话题中。";
+  return `<article class="panel archive-card"><div class="archive-cover"><img src="${esc(post.images[0])}" alt="《${esc(post.title)}》封面" width="1080" height="1440" loading="${index < 3 ? "eager" : "lazy"}" decoding="async"><span>${post.images.length} 张</span></div><div class="archive-copy"><div class="archive-meta"><time datetime="${esc(post.date)}">${esc(formatArchiveDate(post.date))}${post.edited ? " · 曾编辑" : ""}</time><span>${esc(sceneData.contentTheme)}</span></div><h2>${esc(post.title)}</h2><p class="archive-excerpt">${esc(excerpt)}</p><div class="archive-topics">${post.topics.slice(0, 6).map(topic => `<span>#${esc(topic)}</span>`).join("")}</div><details><summary>查看完整正文和全部图片</summary><p class="archive-body">${esc(post.body || "无单独正文")}</p><div class="archive-image-rail">${post.images.map((image, imageIndex) => `<a href="${esc(image)}" target="_blank" rel="noopener noreferrer" aria-label="打开《${esc(post.title)}》第 ${imageIndex + 1} 张图片"><img src="${esc(image)}" alt="《${esc(post.title)}》第 ${imageIndex + 1} 张图片" loading="lazy" decoding="async"><span>${imageIndex + 1}</span></a>`).join("")}</div></details><div class="actions compact"><button class="btn primary" data-action="use-imported-post" data-imported-id="${post.id}">转成可编辑草稿</button><button class="btn" data-action="copy-imported-post" data-imported-id="${post.id}">复制原文</button><button class="btn" data-action="download-imported-images" data-imported-id="${post.id}">下载图片包</button><a class="btn" href="${esc(post.sourceUrl)}" target="_blank" rel="noopener noreferrer">原笔记</a></div></div></article>`;
+}
+
+function importedPostsResultsView() {
+  const filtered = importedPosts.filter(post => matchesImportedPost(post, state.archiveQuery, state.archiveSceneId));
+  if (!filtered.length) return `<section class="panel empty-state compact-empty"><span>0</span><h2>没有匹配的历史图文</h2><p class="muted">换一个关键词或训练场景。筛选不会修改已导入素材。</p></section>`;
+  return `<div class="archive-grid">${filtered.map(importedPostCard).join("")}</div>`;
+}
+
+function importedPostsLibraryView() {
+  const filteredCount = importedPosts.filter(post => matchesImportedPost(post, state.archiveQuery, state.archiveSceneId)).length;
+  const imageCount = importedPosts.reduce((sum, post) => sum + post.images.length, 0);
+  return `<div role="tabpanel" aria-label="我的历史图文"><section class="section library-panel archive-summary"><div class="library-summary"><div><p class="eyebrow">本人账号历史图文 · 2026.07.09–08.01</p><h2>原图、正文和话题已经一起放进内容库</h2><p class="muted">每篇都能复制原文、下载全部图片，或转成绑定训练场景的可编辑草稿。来源链接不含分享 token。</p></div><div><strong>${importedPosts.length}</strong><span>篇笔记 · ${imageCount} 张图</span></div></div></section><section class="panel archive-filters section" aria-label="历史图文筛选"><div><label class="label" for="archive-query">搜索历史图文</label><input id="archive-query" class="field" data-archive-query value="${esc(state.archiveQuery)}" placeholder="标题、正文、话题或训练场景"></div><div><label class="label" for="archive-scene">训练场景</label><select id="archive-scene" class="field" data-archive-scene><option value="all">全部场景</option>${scenes.map(sceneData => `<option value="${sceneData.sceneId}" ${state.archiveSceneId === sceneData.sceneId ? "selected" : ""}>${esc(sceneData.contentTheme)}</option>`).join("")}</select></div><div class="filter-result"><strong data-archive-count>${filteredCount}</strong><span>篇匹配内容</span></div></section><section id="archive-results" class="section">${importedPostsResultsView()}</section><p class="field-help section">这批素材由账号所有者明确授权导入。站点没有读取账号 Cookie、密码或私有接口，也不会自动回写小红书。</p></div>`;
+}
+
 function contentRecordsLibraryView(all, filteredCount) {
   return `<div role="tabpanel" aria-label="内容记录"><section class="panel backup-panel section"><div><p class="eyebrow">工作台备份</p><h2>把本机草稿带走</h2><p class="muted">备份可能包含你编辑的文案和训练链接。文件只在浏览器本地生成或读取，不会上传到本站服务器。</p></div><div class="actions compact"><button class="btn primary" data-action="export-backup" ${all.length ? "" : "disabled"}>导出 JSON 备份</button><button class="btn" data-action="import-backup">导入并合并备份</button><input id="backup-input" class="visually-hidden" type="file" accept="application/json,.json" data-backup-input></div></section><section class="panel history-filters section" aria-label="历史内容筛选"><div><label class="label" for="history-query">搜索内容</label><input id="history-query" class="field" data-history-query value="${esc(state.historyQuery)}" placeholder="标题、正文、话题或场景"></div><div><label class="label" for="history-scene">场景</label><select id="history-scene" class="field" data-history-scene><option value="all">全部场景</option>${scenes.map(sceneData => `<option value="${sceneData.sceneId}" ${state.historySceneId === sceneData.sceneId ? "selected" : ""}>${esc(sceneData.contentTheme)}</option>`).join("")}</select></div><div><label class="label" for="history-status">状态</label><select id="history-status" class="field" data-history-status><option value="all">全部状态</option><option value="draft" ${state.historyStatus === "draft" ? "selected" : ""}>草稿/待重新导出</option><option value="exported" ${state.historyStatus === "exported" ? "selected" : ""}>已导出/系统分享</option><option value="published" ${state.historyStatus === "published" ? "selected" : ""}>已人工发布（本机标记）</option></select></div><div class="filter-result"><strong data-history-count>${filteredCount}</strong><span>条匹配内容</span></div></section><section id="history-results" class="section">${historyResultsView(all)}</section></div>`;
 }
@@ -781,7 +881,8 @@ function contentRecordsLibraryView(all, filteredCount) {
 function historyView() {
   const all = records();
   const filteredCount = all.filter(content => matchesHistoryRecord(content, state.historyQuery, state.historySceneId, state.historyStatus)).length;
-  return `<section class="section page-intro library-intro"><div class="section-head"><div><p class="eyebrow">内容与动作素材库</p><h1>图片、动作介绍和草稿，都放在这里。</h1></div><button class="btn primary" data-nav="workbench">新建内容</button></div><p class="muted">动作素材可以直接生成内容或训练计划；草稿、版本和本机模拟数据仍保留在内容记录中。</p></section><div class="library-tabs" role="tablist" aria-label="素材库分类"><button role="tab" aria-selected="${state.libraryTab === "movements"}" class="${state.libraryTab === "movements" ? "active" : ""}" data-library-tab="movements"><span>动作素材</span><strong>${trainingVisuals.length}</strong></button><button role="tab" aria-selected="${state.libraryTab === "content"}" class="${state.libraryTab === "content" ? "active" : ""}" data-library-tab="content"><span>内容记录</span><strong>${all.length}</strong></button></div>${state.libraryTab === "movements" ? movementLibraryView() : contentRecordsLibraryView(all, filteredCount)}`;
+  const tabContent = state.libraryTab === "archive" ? importedPostsLibraryView() : state.libraryTab === "movements" ? movementLibraryView() : contentRecordsLibraryView(all, filteredCount);
+  return `<section class="section page-intro library-intro"><div class="section-head"><div><p class="eyebrow">内容与动作素材库</p><h1>历史图文、动作介绍和草稿，都放在这里。</h1></div><button class="btn primary" data-nav="workbench">新建内容</button></div><p class="muted">先复用你账号里的 34 篇历史图文，也可以从动作素材生成新内容；编辑后的草稿和版本继续保存在内容记录中。</p></section><div class="library-tabs" role="tablist" aria-label="素材库分类"><button role="tab" aria-selected="${state.libraryTab === "archive"}" class="${state.libraryTab === "archive" ? "active" : ""}" data-library-tab="archive"><span>我的历史图文</span><strong>${importedPosts.length}</strong></button><button role="tab" aria-selected="${state.libraryTab === "movements"}" class="${state.libraryTab === "movements" ? "active" : ""}" data-library-tab="movements"><span>动作素材</span><strong>${trainingVisuals.length}</strong></button><button role="tab" aria-selected="${state.libraryTab === "content"}" class="${state.libraryTab === "content" ? "active" : ""}" data-library-tab="content"><span>内容记录</span><strong>${all.length}</strong></button></div>${tabContent}`;
 }
 
 function xhsView() {
@@ -872,6 +973,14 @@ function refreshHistoryResults() {
   if (countElement) countElement.textContent = String(count);
 }
 
+function refreshImportedPostsResults() {
+  const results = document.querySelector("#archive-results");
+  if (results) results.innerHTML = importedPostsResultsView();
+  const count = importedPosts.filter(post => matchesImportedPost(post, state.archiveQuery, state.archiveSceneId)).length;
+  const countElement = document.querySelector("[data-archive-count]");
+  if (countElement) countElement.textContent = String(count);
+}
+
 function bindInputs() {
   document.querySelectorAll("[data-field]").forEach(element => element.addEventListener("input", event => {
     if (!state.content) return;
@@ -900,6 +1009,8 @@ function bindInputs() {
   document.querySelector("[data-history-query]")?.addEventListener("input", event => { state.historyQuery = event.target.value; refreshHistoryResults(); });
   document.querySelector("[data-history-scene]")?.addEventListener("change", event => { state.historySceneId = event.target.value; refreshHistoryResults(); });
   document.querySelector("[data-history-status]")?.addEventListener("change", event => { state.historyStatus = event.target.value; refreshHistoryResults(); });
+  document.querySelector("[data-archive-query]")?.addEventListener("input", event => { state.archiveQuery = event.target.value; refreshImportedPostsResults(); });
+  document.querySelector("[data-archive-scene]")?.addEventListener("change", event => { state.archiveSceneId = event.target.value; refreshImportedPostsResults(); });
   document.querySelector("[data-backup-input]")?.addEventListener("change", async event => {
     const input = event.target;
     const file = input.files?.[0];
@@ -1031,6 +1142,18 @@ async function exportAllCards(content, includeCopy = false) {
   return content.cards.length;
 }
 
+async function exportImportedPost(post) {
+  const files = [];
+  for (let index = 0; index < post.images.length; index += 1) {
+    const response = await fetch(post.images[index]);
+    if (!response.ok) throw new Error(`第 ${index + 1} 张历史图片读取失败`);
+    files.push({ name: `${String(index + 1).padStart(2, "0")}.webp`, data: new Uint8Array(await response.arrayBuffer()) });
+  }
+  files.push({ name: "原笔记文案.txt", data: new TextEncoder().encode(importedPostCopy(post)) });
+  download(zipFiles(files), `${post.date}-${post.id}-历史图文.zip`);
+  return post.images.length;
+}
+
 function duplicateContent(content) {
   const clone = normalizeContent(deepClone(content));
   const sceneData = scenes.find(item => item.sceneId === clone.sceneId) || scenes[0];
@@ -1056,7 +1179,8 @@ if (typeof document !== "undefined") {
     if (nav) { state.view = nav.dataset.nav; history.replaceState(null, "", location.pathname); render(); scrollTo(0, 0); return; }
     const libraryTab = event.target.closest("[data-library-tab]");
     if (libraryTab) {
-      state.libraryTab = libraryTab.dataset.libraryTab === "content" ? "content" : "movements";
+      const requestedTab = libraryTab.dataset.libraryTab;
+      state.libraryTab = ["archive", "movements", "content"].includes(requestedTab) ? requestedTab : "archive";
       render();
       document.querySelector(`[data-library-tab="${state.libraryTab}"]`)?.focus();
       return;
@@ -1129,6 +1253,31 @@ if (typeof document !== "undefined") {
     if (!action) return;
     if (action === "enter-creator") { ensureDailyDraft(); state.view = "creator"; render(); scrollTo(0, 0); toast("今天的内容已经准备好"); return; }
     if (action === "enter-planner") { state.view = "planner"; render(); scrollTo(0, 0); return; }
+    if (action === "use-imported-post") {
+      const post = importedPosts.find(item => item.id === actionButton.dataset.importedId);
+      if (!post) { toast("暂时没有找到这篇历史图文"); return; }
+      state.content = createContentFromImportedPost(post);
+      state.selectedSceneId = state.content.sceneId;
+      state.cardIndex = 0;
+      state.view = "workbench";
+      upsert(state.content);
+      render();
+      setTimeout(() => document.querySelector("#editor")?.scrollIntoView({ behavior: "smooth" }), 0);
+      toast(`《${post.title}》已转成可编辑草稿`);
+      return;
+    }
+    if (action === "copy-imported-post") {
+      const post = importedPosts.find(item => item.id === actionButton.dataset.importedId);
+      if (!post) { toast("暂时没有找到这篇历史图文"); return; }
+      await runAction(actionButton, async () => { await copyText(importedPostCopy(post)); toast("历史原文复制成功"); });
+      return;
+    }
+    if (action === "download-imported-images") {
+      const post = importedPosts.find(item => item.id === actionButton.dataset.importedId);
+      if (!post) { toast("暂时没有找到这篇历史图文"); return; }
+      await runAction(actionButton, async () => { const count = await exportImportedPost(post); toast(`${count} 张历史原图和原文已打包`); });
+      return;
+    }
     if (action === "use-visual-content") {
       const visual = trainingVisuals.find(item => item.id === actionButton.dataset.visualId);
       if (!visual) { toast("暂时没有找到这个动作素材"); return; }
@@ -1217,6 +1366,16 @@ if (typeof document !== "undefined") {
       if (action === "copy-topics") { await copyText(state.content.topics.map(topic => `#${topic}`).join(" ")); toast("话题复制成功"); }
       if (action === "copy-link") { await copyText(state.content.trainingEntry); toast("训练入口复制成功"); }
       if (action === "copy") { await copyText(fullCopy(state.content)); toast("完整发布文案复制成功"); }
+      if (action === "copy-source-original") {
+        const post = importedPosts.find(item => item.id === state.content.sourcePostId);
+        if (!post) throw new Error("没有找到绑定的历史原文");
+        await copyText(importedPostCopy(post)); toast("历史原文复制成功");
+      }
+      if (action === "download-source-images") {
+        const post = importedPosts.find(item => item.id === state.content.sourcePostId);
+        if (!post) throw new Error("没有找到绑定的历史图片");
+        const count = await exportImportedPost(post); toast(`${count} 张历史原图和原文已打包`);
+      }
       if (action === "download") { download(await cardBlob(state.content, state.cardIndex), `${state.content.contentId}-${String(state.cardIndex + 1).padStart(2, "0")}.png`); state.content.status = "素材已导出"; state.content.updatedAt = new Date().toISOString(); upsert(state.content); render(); toast("当前 1080×1440 PNG 已导出"); }
       if (action === "download-all") { const count = await exportAllCards(state.content); state.content.status = "素材已导出"; state.content.updatedAt = new Date().toISOString(); upsert(state.content); render(); toast(`${count} 张 1080×1440 PNG 已打包导出`); }
       if (action === "share") {
@@ -1238,5 +1397,5 @@ if (typeof document !== "undefined") {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { CARD_WIDTH, CARD_HEIGHT, BACKUP_APP, BACKUP_VERSION, scenes, plannerOptions, exercisePlans, trainingVisuals, trainingVisualsForScene, createContent, createContentFromVisual, normalizeContent, trainingEntryFor, safeTrainingEntry, localDateKey, dailySceneFor, missionStage, recentMissionDays, safeOfferConfig, recommendScene, createTrainingPlan, scanRisks, fullCopy, publishChecklist, historyStatusGroup, matchesHistoryRecord, scenePerformance, createBackupBundle, parseBackupText, mergeContentRecords, moveItem, nextTrainingEvent, crc32, zipFiles, snapshotData, restoreVersion };
+  module.exports = { CARD_WIDTH, CARD_HEIGHT, BACKUP_APP, BACKUP_VERSION, scenes, plannerOptions, exercisePlans, trainingVisuals, importedPosts, trainingVisualsForScene, createContent, createContentFromVisual, createContentFromImportedPost, importedPostCopy, matchesImportedPost, normalizeContent, trainingEntryFor, safeTrainingEntry, safeOwnedSourceUrl, localDateKey, dailySceneFor, missionStage, recentMissionDays, safeOfferConfig, recommendScene, createTrainingPlan, scanRisks, fullCopy, publishChecklist, historyStatusGroup, matchesHistoryRecord, scenePerformance, createBackupBundle, parseBackupText, mergeContentRecords, moveItem, nextTrainingEvent, crc32, zipFiles, snapshotData, restoreVersion };
 }
