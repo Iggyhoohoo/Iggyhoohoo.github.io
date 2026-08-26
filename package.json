@@ -1,0 +1,12 @@
+{
+  "name": "she-kailian-github-pages",
+  "version": "2.0.0",
+  "private": true,
+  "description": "她开练内容工作台静态公开版",
+  "scripts": {
+    "lint": "node --check app.js && node --check tests/app.test.mjs && node --check scripts/build-check.mjs",
+    "typecheck": "node --check app.js",
+    "test": "node --test tests/app.test.mjs",
+    "build": "node scripts/build-check.mjs"
+  }
+}

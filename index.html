@@ -5,23 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="她开练内容工作台：生成、编辑、导出小红书健身内容，并绑定训练转化入口。" />
     <meta name="theme-color" content="#19342b" />
+    <meta property="og:title" content="她开练内容工作台" />
+    <meta property="og:description" content="生成、编辑和导出健身内容，再绑定一次具体训练。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://iggyhoohoo.github.io/" />
+    <meta name="twitter:card" content="summary" />
     <title>她开练内容工作台</title>
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=2" />
   </head>
   <body>
     <a class="skip" href="#app">跳到主要内容</a>
     <header class="topbar">
       <a class="brand" href="./" aria-label="她开练内容工作台首页"><span>她</span><strong>她开练内容工作台</strong></a>
       <nav aria-label="主导航">
-        <button data-nav="workbench">工作台</button>
-        <button data-nav="monetize">转化</button>
-        <button data-nav="history">历史</button>
-        <button data-nav="xhs">小红书状态</button>
+        <button type="button" data-nav="workbench">工作台</button>
+        <button type="button" data-nav="monetize">转化</button>
+        <button type="button" data-nav="history">历史</button>
+        <button type="button" data-nav="xhs">小红书状态</button>
       </nav>
     </header>
-    <main id="app"></main>
+    <main id="app" tabindex="-1"></main>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    <footer><span>她开练内容工作台 · 浏览器托管版</span><span>导出不等于发布；点击不等于收入。</span></footer>
-    <script src="./app.js" defer></script>
+    <footer><span>她开练内容工作台 · 浏览器托管版</span><span>导出不等于发布；本机模拟不等于官方数据或收入。</span></footer>
+    <script src="./app.js?v=2" defer></script>
   </body>
 </html>
