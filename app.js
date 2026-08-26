@@ -82,6 +82,52 @@ const exercisePlans = {
   ]
 };
 
+const trainingVisuals = [
+  {
+    id: "hip-thrust",
+    image: "./assets/training/hip-thrust.jpg",
+    alt: "训练者在健身房完成杠铃臀推，臀部位置以柔和色彩示意主要关注区域",
+    name: "臀推",
+    tag: "臀部 · 髋伸",
+    prescription: "3 组 × 10 次",
+    focus: "臀部主导",
+    cue: "脚掌踩稳，顶端停 1 秒；不必为了抬得更高让腰部过度反弓。",
+    alternative: "地面臀桥",
+    sceneIds: ["glutes-20-min-low-quads"],
+    answers: { goal: "glutes", duration: "20", place: "gym", equipment: "machines", condition: "normal" }
+  },
+  {
+    id: "dumbbell-rdl",
+    image: "./assets/training/dumbbell-rdl.jpg",
+    alt: "训练者在健身房完成哑铃罗马尼亚硬拉，臀部和大腿后侧以柔和色彩示意主要关注区域",
+    name: "哑铃罗马尼亚硬拉",
+    tag: "臀腿后侧 · 髋铰链",
+    prescription: "3 组 × 10 次",
+    focus: "后侧链",
+    cue: "膝盖微屈、髋部向后，哑铃贴近腿；只做到背部能保持稳定的位置。",
+    alternative: "弹力带早安式",
+    sceneIds: ["glutes-20-min-low-quads", "equipment-occupied"],
+    answers: { goal: "glutes", duration: "20", place: "gym", equipment: "dumbbell", condition: "normal" }
+  },
+  {
+    id: "lateral-raise",
+    image: "./assets/training/lateral-raise.jpg",
+    alt: "训练者在健身房完成轻哑铃侧平举，肩部外侧以柔和色彩示意主要关注区域",
+    name: "哑铃侧平举",
+    tag: "肩部 · 动作控制",
+    prescription: "3 组 × 12 次",
+    focus: "三角肌外侧",
+    cue: "先减轻重量，肩膀放松，手臂抬到舒服的范围；不承诺完全没有代偿。",
+    alternative: "单臂绳索侧平举",
+    sceneIds: ["shoulders-low-trap-compensation"],
+    answers: { goal: "shoulders", duration: "30", place: "gym", equipment: "dumbbell", condition: "normal" }
+  }
+];
+
+function trainingVisualsForScene(sceneId) {
+  return trainingVisuals.filter(item => item.sceneIds.includes(sceneId));
+}
+
 function scene(sceneId, contentTheme, trainingGoal, durationMinutes, environment, equipment, todayState, specialRequirements, titles) {
   return { sceneId, contentTheme, trainingGoal, durationMinutes, environment, equipment, todayState, specialRequirements, titles };
 }
@@ -552,8 +598,16 @@ function progressView(active) {
   return `<ol class="progress" aria-label="内容制作进度">${steps.map((step, index) => `<li class="${index < activeIndex ? "done" : index === activeIndex ? "current" : ""}"><span>${index < activeIndex ? "✓" : step[1]}</span><strong>${step[2]}</strong></li>`).join("")}</ol>`;
 }
 
+function trainingVisualCard(item, index = 0) {
+  return `<article class="training-visual-card"><figure class="training-shot"><img src="${esc(item.image)}" alt="${esc(item.alt)}" width="1086" height="1448" loading="${index === 0 ? "eager" : "lazy"}" decoding="async"><figcaption><span>${esc(item.tag)}</span><strong>${esc(item.name)}</strong></figcaption></figure><div class="training-data"><div class="training-data-top"><div><small>建议组次</small><strong>${esc(item.prescription)}</strong></div><span>${esc(item.focus)}</span></div><p>${esc(item.cue)}</p><div class="replacement"><small>器械不合适时</small><strong>${esc(item.alternative)}</strong></div><button class="btn visual-cta" data-action="quick-plan" data-visual-id="${esc(item.id)}">按这个目标生成我的计划</button></div></article>`;
+}
+
+function trainingAtlasView() {
+  return `<section class="section training-atlas"><div class="atlas-heading"><div><p class="eyebrow">动作图谱 · 原创示意</p><h2>先看懂动作，再决定今天怎么练</h2><p>每张图都同时给出动作、建议组次、关注区域和替代方案。不是一张好看的健身照，也不把示意区域说成唯一发力部位。</p></div><button class="btn atlas-cta" data-action="enter-planner">查看全部训练条件</button></div><div class="training-visual-grid">${trainingVisuals.map(trainingVisualCard).join("")}</div><p class="atlas-note">彩色区域是动作关注方向的视觉提示，感受会因动作、重量和个人状态不同而变化。</p></section>`;
+}
+
 function homeView() {
-  return `<section class="home-hero"><div class="home-copy"><span class="badge dark">她开练 · 内容到训练</span><h1>你负责分享，<br>她们从这里开练。</h1><p>一个入口服务两件事：主理人每天准备一篇小红书内容；训练用户回答几个问题，马上拿到今天能做的计划。</p></div><div class="role-grid"><article class="role-card creator-role"><span class="role-number">01</span><p class="eyebrow">给我自己用</p><h2>今天发一条</h2><p>打开即准备今日草稿，编辑、导出图片包、复制完整文案，再去小红书确认发布。</p><ul><li>每天只生成 1 个日更任务</li><li>自动检查风险和素材完整度</li><li>记录连续发布进度</li></ul><button class="btn primary wide" data-action="enter-creator">进入我的日更运营台</button></article><article class="role-card member-role"><span class="role-number">02</span><p class="eyebrow">给姐妹们用</p><h2>帮我选训练</h2><p>不用看复杂课表，只要选择目标、时间、地点、器械和今天的状态。</p><ul><li>1 分钟完成训练匹配</li><li>得到动作、组次和替代方案</li><li>先免费体验，再决定是否连续练</li></ul><button class="btn primary wide" data-action="enter-planner">我是来选训练的</button></article></div></section><section class="section clarity-strip" aria-label="产品工作方式"><div><strong>1 条 / 天</strong><span>主理人日更任务</span></div><div><strong>6 个</strong><span>具体训练场景</span></div><div><strong>3:4</strong><span>轮播图片直接导出</span></div><div><strong>人工确认</strong><span>当前小红书发布方式</span></div></section><section class="section"><div class="section-head"><div><p class="eyebrow">两条清楚的路径</p><h2>内容负责找到人，训练负责留下人</h2></div></div><div class="journey-grid"><article class="panel journey-card"><span>主理人</span><h3>今日草稿 → 发布素材 → 小红书确认</h3><p>工作台帮你把每天要做的事情收成一个任务，不再从六个场景和几十个按钮开始。</p></article><article class="panel journey-card"><span>训练用户</span><h3>选择条件 → 获得计划 → 免费开始</h3><p>用户看到的是自己的训练问题，不会看到内容 ID、发布适配器或运营术语。</p></article><article class="panel journey-card"><span>变现</span><h3>免费体验 → 连续计划 → 正式收款入口</h3><p>当前先验证有人愿意开始训练；商品、价格和支付链接配置后，再开启真实付费按钮。</p></article></div></section>`;
+  return `<section class="home-hero"><div class="home-copy"><span class="badge dark">她开练 · 内容到训练</span><h1>你负责分享，<br>她们从这里开练。</h1><p>一个入口服务两件事：主理人每天准备一篇小红书内容；训练用户回答几个问题，马上拿到今天能做的计划。</p></div><div class="role-grid"><article class="role-card creator-role"><span class="role-number">01</span><p class="eyebrow">给我自己用</p><h2>今天发一条</h2><p>打开即准备今日草稿，编辑、导出图片包、复制完整文案，再去小红书确认发布。</p><ul><li>每天只生成 1 个日更任务</li><li>自动检查风险和素材完整度</li><li>记录连续发布进度</li></ul><button class="btn primary wide" data-action="enter-creator">进入我的日更运营台</button></article><article class="role-card member-role"><span class="role-number">02</span><p class="eyebrow">给姐妹们用</p><h2>看动作，选计划</h2><p>先从动作图里看目标区域、组次和替代方案，再补充时间、地点与今天的状态。</p><div class="member-visual-teaser" aria-hidden="true">${trainingVisuals.map(item => `<img src="${esc(item.image)}" alt="" width="1086" height="1448" decoding="async">`).join("")}</div><button class="btn primary wide" data-action="enter-planner">我是来选训练的</button></article></div></section>${trainingAtlasView()}<section class="section clarity-strip" aria-label="产品工作方式"><div><strong>1 条 / 天</strong><span>主理人日更任务</span></div><div><strong>6 个</strong><span>具体训练场景</span></div><div><strong>3:4</strong><span>轮播图片直接导出</span></div><div><strong>人工确认</strong><span>当前小红书发布方式</span></div></section><section class="section"><div class="section-head"><div><p class="eyebrow">两条清楚的路径</p><h2>内容负责找到人，训练负责留下人</h2></div></div><div class="journey-grid"><article class="panel journey-card"><span>主理人</span><h3>今日草稿 → 发布素材 → 小红书确认</h3><p>工作台帮你把每天要做的事情收成一个任务，不再从六个场景和几十个按钮开始。</p></article><article class="panel journey-card"><span>训练用户</span><h3>选择条件 → 获得计划 → 免费开始</h3><p>用户看到的是自己的训练问题，不会看到内容 ID、发布适配器或运营术语。</p></article><article class="panel journey-card"><span>变现</span><h3>免费体验 → 连续计划 → 正式收款入口</h3><p>当前先验证有人愿意开始训练；商品、价格和支付链接配置后，再开启真实付费按钮。</p></article></div></section>`;
 }
 
 function creatorView() {
@@ -584,7 +638,9 @@ function plannerOptionGroup(field, label) {
 function planResultView(result) {
   const offer = safeOfferConfig();
   const sceneData = scenes.find(item => item.sceneId === result.sceneId) || scenes[0];
-  return `<section class="section plan-result" id="plan-result"><div class="section-head"><div><p class="eyebrow">今天适合这样练</p><h2>${esc(result.title)}</h2><p class="muted">${esc(result.reason)}</p></div><span class="badge">约 ${result.durationMinutes} 分钟</span></div><div class="plan-result-grid"><div class="panel exercise-panel"><ol class="exercise-list">${result.exercises.map((exercise, index) => `<li><span>${String(index + 1).padStart(2, "0")}</span><div><strong>${esc(exercise.name)}</strong><b>${esc(exercise.prescription)}</b><p>${esc(exercise.cue)}</p><small>没有条件时：${esc(exercise.alternative)}</small></div></li>`).join("")}</ol><div class="notice subtle"><strong>按今天的体感调整</strong><p>训练建议不是医疗诊断。出现明显疼痛、眩晕或异常不适时停止，并按需寻求专业帮助。</p></div><div class="actions"><a class="btn primary" href="${esc(result.trainingEntry)}">免费开始今天训练</a><button class="btn" data-action="reset-plan">重新选择</button></div></div><aside class="panel paid-offer"><span class="badge">连续训练</span><h3>${esc(offer.name)}</h3><p>${esc(offer.summary)}</p><div class="offer-price">${esc(offer.price)}</div><ul><li>根据时间和器械安排每天任务</li><li>每次训练都有替代动作</li><li>先完成免费体验，再决定是否加入</li></ul>${offer.checkoutUrl ? `<a class="btn primary wide" href="${esc(offer.checkoutUrl)}" target="_blank" rel="noopener noreferrer">查看并加入计划</a>` : `<button class="btn primary wide" disabled>正式收款入口待配置</button>`}<p class="field-help">${offer.checkoutUrl ? "支付和交付以正式商品页说明为准。" : "当前不收款，也不会显示假订单或假支付成功。"}</p></aside></div><div class="context-strip"><span>匹配场景：<strong>${esc(sceneData.contentTheme)}</strong></span><span>来源：姐妹自选训练</span><span>数据：当前浏览器本机体验</span></div></section>`;
+  const visualItems = trainingVisualsForScene(result.sceneId);
+  const visualRail = visualItems.length ? `<div class="plan-visual-rail" aria-label="匹配动作示意">${visualItems.map(item => `<article><img src="${esc(item.image)}" alt="${esc(item.alt)}" width="1086" height="1448" loading="lazy" decoding="async"><div><span>${esc(item.tag)}</span><strong>${esc(item.name)}</strong><small>${esc(item.prescription)} · 替代：${esc(item.alternative)}</small></div></article>`).join("")}</div>` : "";
+  return `<section class="section plan-result" id="plan-result"><div class="section-head"><div><p class="eyebrow">今天适合这样练</p><h2>${esc(result.title)}</h2><p class="muted">${esc(result.reason)}</p></div><span class="badge">约 ${result.durationMinutes} 分钟</span></div>${visualRail}<div class="plan-result-grid"><div class="panel exercise-panel"><ol class="exercise-list">${result.exercises.map((exercise, index) => `<li><span>${String(index + 1).padStart(2, "0")}</span><div><strong>${esc(exercise.name)}</strong><b>${esc(exercise.prescription)}</b><p>${esc(exercise.cue)}</p><small>没有条件时：${esc(exercise.alternative)}</small></div></li>`).join("")}</ol><div class="notice subtle"><strong>按今天的体感调整</strong><p>训练建议不是医疗诊断。出现明显疼痛、眩晕或异常不适时停止，并按需寻求专业帮助。</p></div><div class="actions"><a class="btn primary" href="${esc(result.trainingEntry)}">免费开始今天训练</a><button class="btn" data-action="reset-plan">重新选择</button></div></div><aside class="panel paid-offer"><span class="badge">连续训练</span><h3>${esc(offer.name)}</h3><p>${esc(offer.summary)}</p><div class="offer-price">${esc(offer.price)}</div><ul><li>根据时间和器械安排每天任务</li><li>每次训练都有替代动作</li><li>先完成免费体验，再决定是否加入</li></ul>${offer.checkoutUrl ? `<a class="btn primary wide" href="${esc(offer.checkoutUrl)}" target="_blank" rel="noopener noreferrer">查看并加入计划</a>` : `<button class="btn primary wide" disabled>正式收款入口待配置</button>`}<p class="field-help">${offer.checkoutUrl ? "支付和交付以正式商品页说明为准。" : "当前不收款，也不会显示假订单或假支付成功。"}</p></aside></div><div class="context-strip"><span>匹配场景：<strong>${esc(sceneData.contentTheme)}</strong></span><span>来源：姐妹自选训练</span><span>数据：当前浏览器本机体验</span></div></section>`;
 }
 
 function plannerView() {
@@ -1016,6 +1072,18 @@ if (typeof document !== "undefined") {
     if (!action) return;
     if (action === "enter-creator") { ensureDailyDraft(); state.view = "creator"; render(); scrollTo(0, 0); toast("今天的内容已经准备好"); return; }
     if (action === "enter-planner") { state.view = "planner"; render(); scrollTo(0, 0); return; }
+    if (action === "quick-plan") {
+      const visual = trainingVisuals.find(item => item.id === actionButton.dataset.visualId);
+      if (!visual) { toast("暂时没有找到这个动作的训练计划"); return; }
+      state.plannerAnswers = { ...state.plannerAnswers, ...visual.answers };
+      state.plannerResult = createTrainingPlan(state.plannerAnswers);
+      state.view = "planner";
+      history.replaceState(null, "", location.pathname);
+      render();
+      setTimeout(() => document.querySelector("#plan-result")?.scrollIntoView({ behavior: "smooth" }), 0);
+      toast(`已按「${visual.name}」匹配今天的计划`);
+      return;
+    }
     if (action === "open-daily") {
       const daily = ensureDailyDraft();
       state.content = daily; state.dailyContentId = daily.contentId; state.selectedSceneId = daily.sceneId; state.cardIndex = 0; state.view = "workbench"; render();
@@ -1100,5 +1168,5 @@ if (typeof document !== "undefined") {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { CARD_WIDTH, CARD_HEIGHT, BACKUP_APP, BACKUP_VERSION, scenes, plannerOptions, exercisePlans, createContent, normalizeContent, trainingEntryFor, safeTrainingEntry, localDateKey, dailySceneFor, missionStage, recentMissionDays, safeOfferConfig, recommendScene, createTrainingPlan, scanRisks, fullCopy, publishChecklist, historyStatusGroup, matchesHistoryRecord, scenePerformance, createBackupBundle, parseBackupText, mergeContentRecords, moveItem, nextTrainingEvent, crc32, zipFiles, snapshotData, restoreVersion };
+  module.exports = { CARD_WIDTH, CARD_HEIGHT, BACKUP_APP, BACKUP_VERSION, scenes, plannerOptions, exercisePlans, trainingVisuals, trainingVisualsForScene, createContent, normalizeContent, trainingEntryFor, safeTrainingEntry, localDateKey, dailySceneFor, missionStage, recentMissionDays, safeOfferConfig, recommendScene, createTrainingPlan, scanRisks, fullCopy, publishChecklist, historyStatusGroup, matchesHistoryRecord, scenePerformance, createBackupBundle, parseBackupText, mergeContentRecords, moveItem, nextTrainingEvent, crc32, zipFiles, snapshotData, restoreVersion };
 }
