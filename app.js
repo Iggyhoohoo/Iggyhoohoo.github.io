@@ -89,8 +89,11 @@ const trainingVisuals = [
     alt: "训练者在健身房完成杠铃臀推，臀部位置以柔和色彩示意主要关注区域",
     name: "臀推",
     tag: "臀部 · 髋伸",
+    intro: "以髋伸为主的臀部训练动作，适合放在臀部训练前段作为主动作。",
     prescription: "3 组 × 10 次",
     focus: "臀部主导",
+    equipment: "长凳＋杠铃",
+    level: "入门可调整",
     cue: "脚掌踩稳，顶端停 1 秒；不必为了抬得更高让腰部过度反弓。",
     alternative: "地面臀桥",
     sceneIds: ["glutes-20-min-low-quads"],
@@ -102,8 +105,11 @@ const trainingVisuals = [
     alt: "训练者在健身房完成哑铃罗马尼亚硬拉，臀部和大腿后侧以柔和色彩示意主要关注区域",
     name: "哑铃罗马尼亚硬拉",
     tag: "臀腿后侧 · 髋铰链",
+    intro: "通过髋铰链训练臀部和大腿后侧，重点是向后移动髋部，而不是向下蹲。",
     prescription: "3 组 × 10 次",
     focus: "后侧链",
+    equipment: "一对哑铃",
+    level: "动作学习",
     cue: "膝盖微屈、髋部向后，哑铃贴近腿；只做到背部能保持稳定的位置。",
     alternative: "弹力带早安式",
     sceneIds: ["glutes-20-min-low-quads", "equipment-occupied"],
@@ -115,8 +121,11 @@ const trainingVisuals = [
     alt: "训练者在健身房完成轻哑铃侧平举，肩部外侧以柔和色彩示意主要关注区域",
     name: "哑铃侧平举",
     tag: "肩部 · 动作控制",
+    intro: "使用较轻重量练习肩部外侧的动作控制，手臂不需要抬过肩线。",
     prescription: "3 组 × 12 次",
     focus: "三角肌外侧",
+    equipment: "轻哑铃",
+    level: "入门可调整",
     cue: "先减轻重量，肩膀放松，手臂抬到舒服的范围；不承诺完全没有代偿。",
     alternative: "单臂绳索侧平举",
     sceneIds: ["shoulders-low-trap-compensation"],
@@ -143,6 +152,7 @@ let state = {
   historyQuery: "",
   historySceneId: "all",
   historyStatus: "all",
+  libraryTab: "movements",
   dailyContentId: null,
   plannerAnswers: { goal: "beginner", duration: "20", place: "gym", equipment: "machines", condition: "normal" },
   plannerResult: null
@@ -441,6 +451,33 @@ function createContent(sceneData, baseHref) {
   return normalizeContent({ contentId, sceneId: sceneData.sceneId, titles: [...sceneData.titles], selectedTitle: firstTitle, body, topics: ["她开练", "女生健身", "训练计划", "今日训练"], commentGuide: "你今天更需要哪一种训练替换方案？可以告诉我你的时间和器械。", cards, trainingEntry, offerTitle: `领取「${sceneData.contentTheme}」训练清单`, offerSummary: "先用免费训练体验承接内容兴趣，不要求填写手机号。", ctaLabel: "免费开始这次训练", priceLabel: "免费体验", createdAt: now, updatedAt: now, status: "草稿", publishMethod: "manual_export", metrics: { visits: 0, offerClicks: 0, starts: 0, completes: 0 }, versions: [] });
 }
 
+function createContentFromVisual(visual, baseHref) {
+  const sceneData = scenes.find(item => item.sceneId === visual?.sceneIds?.[0]) || scenes[0];
+  const content = createContent(sceneData, baseHref);
+  const titles = [
+    `${visual.name}怎么安排？先看这 3 个细节`,
+    `${visual.name}做不稳时，先别急着加重量`,
+    `今天练${visual.focus}，把${visual.name}这样放进计划`
+  ];
+  const footer = "感受因人而异，训练建议不是医疗诊断";
+  content.titles = titles;
+  content.selectedTitle = titles[0];
+  content.body = `${visual.name}\n\n${visual.intro}\n\n建议组次：${visual.prescription}。\n动作提示：${visual.cue}\n器械不合适时，可以改为${visual.alternative}。\n\n动作感受会因重量、活动范围和个人状态不同而变化，不需要为了追次数硬撑。出现明显疼痛、眩晕或异常不适时停止训练，并按需寻求专业帮助。\n\n免费训练入口：${content.trainingEntry}`;
+  content.topics = ["她开练", "女生健身", visual.name, visual.focus, "动作讲解"];
+  content.commentGuide = `你做${visual.name}时，更需要动作提示还是器械替代方案？`;
+  content.cards = [
+    [`${visual.tag} · 可直接照做`, titles[0], `${visual.prescription}，先理解动作，再决定今天用什么重量。`],
+    ["动作介绍", `${visual.name}主要在做什么`, visual.intro],
+    ["建议安排", `${visual.prescription}`, `器械：${visual.equipment}\n难度：${visual.level}\n关注方向：${visual.focus}`],
+    ["动作提示", "先把这一点做稳", visual.cue],
+    ["替代动作", "器械不合适也能继续", `可以改为：${visual.alternative}。替代动作保留相近训练方向，但不要求动作完全相同。`],
+    ["训练边界", "不追求绝对孤立发力", "彩色区域只是关注方向的视觉提示，不代表只有该区域参与；代偿情况需要结合动作表现观察，不能由图片判断。"],
+    ["完整计划", "把单个动作放回今天的训练", `对应场景：${sceneData.contentTheme}。打开她开练后，会继续继承时间、目标和器械条件。`]
+  ].map(([kicker, title, body]) => ({ id: uid(), kicker, title, body, footer }));
+  content.updatedAt = new Date().toISOString();
+  return normalizeContent(content);
+}
+
 function contentText(content) {
   if (!content) return "";
   return [content.selectedTitle, content.body, content.commentGuide, content.offerTitle, content.offerSummary, ...(content.topics || []), ...(content.cards || []).flatMap(card => [card.kicker, card.title, card.body])].join("\n");
@@ -728,10 +765,23 @@ function historyResultsView(allRecords) {
   return `<div class="history-grid">${filtered.map(content => { const sceneData = scenes.find(item => item.sceneId === content.sceneId); return `<article class="panel record"><div class="record-top"><span class="badge">${esc(content.status || "草稿")}</span><small>${formatTime(content.updatedAt)}</small></div><h3>${esc(content.selectedTitle)}</h3><p class="muted">${esc(sceneData?.contentTheme || content.sceneId)}</p><div class="mini-stats"><div><strong>${content.metrics?.visits || 0}</strong><span>访问</span></div><div><strong>${content.metrics?.starts || 0}</strong><span>开始</span></div><div><strong>${content.metrics?.completes || 0}</strong><span>完成</span></div></div><p class="field-help">${content.cards.length} 张卡片 · ${content.versions?.length || 0} 个版本 · 本机模拟</p><div class="actions compact"><button class="btn" data-open="${content.contentId}">继续编辑</button><button class="btn" data-duplicate="${content.contentId}">复制为新草稿</button><a class="btn primary" href="${esc(content.trainingEntry)}">训练入口</a></div></article>`; }).join("")}</div>`;
 }
 
+function movementLibraryCard(item, index) {
+  const relatedScenes = item.sceneIds.map(sceneId => scenes.find(sceneData => sceneData.sceneId === sceneId)?.contentTheme).filter(Boolean);
+  return `<article class="panel library-movement-card"><figure><img src="${esc(item.image)}" alt="${esc(item.alt)}" width="1086" height="1448" loading="${index === 0 ? "eager" : "lazy"}" decoding="async"><span>${String(index + 1).padStart(2, "0")}</span><figcaption>${esc(item.tag)}</figcaption></figure><div class="movement-copy"><div><p class="eyebrow">${esc(item.focus)}</p><h2>${esc(item.name)}</h2><p class="muted">${esc(item.intro)}</p></div><dl class="movement-facts"><div><dt>建议组次</dt><dd>${esc(item.prescription)}</dd></div><div><dt>器械</dt><dd>${esc(item.equipment)}</dd></div><div><dt>难度</dt><dd>${esc(item.level)}</dd></div></dl><div class="movement-guide"><div><small>动作提示</small><p>${esc(item.cue)}</p></div><div><small>替代动作</small><p>${esc(item.alternative)}</p></div></div><div class="movement-scenes"><small>可用于</small>${relatedScenes.map(title => `<span>${esc(title)}</span>`).join("")}</div><div class="actions compact"><button class="btn primary" data-action="use-visual-content" data-visual-id="${esc(item.id)}">围绕这个动作生成内容</button><button class="btn" data-action="quick-plan" data-visual-id="${esc(item.id)}">生成对应训练计划</button></div></div></article>`;
+}
+
+function movementLibraryView() {
+  return `<section class="section library-panel" role="tabpanel" aria-label="动作素材"><div class="library-summary"><div><p class="eyebrow">动作素材 · 原创图片</p><h2>图片、动作和介绍放在同一张卡里</h2><p class="muted">不需要再去不同页面找素材。每个动作都能直接转成一篇内容，或生成对应的训练计划。</p></div><div><strong>${trainingVisuals.length}</strong><span>个可直接使用的动作</span></div></div><div class="movement-library-grid">${trainingVisuals.map(movementLibraryCard).join("")}</div><p class="field-help">彩色区域只作动作关注方向提示，不代表唯一发力区域或效果保证。后续新增图片时，可继续按同样的数据结构扩充。</p></section>`;
+}
+
+function contentRecordsLibraryView(all, filteredCount) {
+  return `<div role="tabpanel" aria-label="内容记录"><section class="panel backup-panel section"><div><p class="eyebrow">工作台备份</p><h2>把本机草稿带走</h2><p class="muted">备份可能包含你编辑的文案和训练链接。文件只在浏览器本地生成或读取，不会上传到本站服务器。</p></div><div class="actions compact"><button class="btn primary" data-action="export-backup" ${all.length ? "" : "disabled"}>导出 JSON 备份</button><button class="btn" data-action="import-backup">导入并合并备份</button><input id="backup-input" class="visually-hidden" type="file" accept="application/json,.json" data-backup-input></div></section><section class="panel history-filters section" aria-label="历史内容筛选"><div><label class="label" for="history-query">搜索内容</label><input id="history-query" class="field" data-history-query value="${esc(state.historyQuery)}" placeholder="标题、正文、话题或场景"></div><div><label class="label" for="history-scene">场景</label><select id="history-scene" class="field" data-history-scene><option value="all">全部场景</option>${scenes.map(sceneData => `<option value="${sceneData.sceneId}" ${state.historySceneId === sceneData.sceneId ? "selected" : ""}>${esc(sceneData.contentTheme)}</option>`).join("")}</select></div><div><label class="label" for="history-status">状态</label><select id="history-status" class="field" data-history-status><option value="all">全部状态</option><option value="draft" ${state.historyStatus === "draft" ? "selected" : ""}>草稿/待重新导出</option><option value="exported" ${state.historyStatus === "exported" ? "selected" : ""}>已导出/系统分享</option><option value="published" ${state.historyStatus === "published" ? "selected" : ""}>已人工发布（本机标记）</option></select></div><div class="filter-result"><strong data-history-count>${filteredCount}</strong><span>条匹配内容</span></div></section><section id="history-results" class="section">${historyResultsView(all)}</section></div>`;
+}
+
 function historyView() {
   const all = records();
   const filteredCount = all.filter(content => matchesHistoryRecord(content, state.historyQuery, state.historySceneId, state.historyStatus)).length;
-  return `<section class="section page-intro"><div class="section-head"><div><p class="eyebrow">本机历史</p><h1>草稿、版本与模拟转化</h1></div><button class="btn primary" data-nav="workbench">新建内容</button></div><p class="muted">数据只在当前浏览器中；可以导出 JSON 备份，再在另一台设备的工作台中合并导入。</p></section><section class="panel backup-panel section"><div><p class="eyebrow">工作台备份</p><h2>把本机草稿带走</h2><p class="muted">备份可能包含你编辑的文案和训练链接。文件只在浏览器本地生成或读取，不会上传到本站服务器。</p></div><div class="actions compact"><button class="btn primary" data-action="export-backup" ${all.length ? "" : "disabled"}>导出 JSON 备份</button><button class="btn" data-action="import-backup">导入并合并备份</button><input id="backup-input" class="visually-hidden" type="file" accept="application/json,.json" data-backup-input></div></section><section class="panel history-filters section" aria-label="历史内容筛选"><div><label class="label" for="history-query">搜索内容</label><input id="history-query" class="field" data-history-query value="${esc(state.historyQuery)}" placeholder="标题、正文、话题或场景"></div><div><label class="label" for="history-scene">场景</label><select id="history-scene" class="field" data-history-scene><option value="all">全部场景</option>${scenes.map(sceneData => `<option value="${sceneData.sceneId}" ${state.historySceneId === sceneData.sceneId ? "selected" : ""}>${esc(sceneData.contentTheme)}</option>`).join("")}</select></div><div><label class="label" for="history-status">状态</label><select id="history-status" class="field" data-history-status><option value="all">全部状态</option><option value="draft" ${state.historyStatus === "draft" ? "selected" : ""}>草稿/待重新导出</option><option value="exported" ${state.historyStatus === "exported" ? "selected" : ""}>已导出/系统分享</option><option value="published" ${state.historyStatus === "published" ? "selected" : ""}>已人工发布（本机标记）</option></select></div><div class="filter-result"><strong data-history-count>${filteredCount}</strong><span>条匹配内容</span></div></section><section id="history-results" class="section">${historyResultsView(all)}</section>`;
+  return `<section class="section page-intro library-intro"><div class="section-head"><div><p class="eyebrow">内容与动作素材库</p><h1>图片、动作介绍和草稿，都放在这里。</h1></div><button class="btn primary" data-nav="workbench">新建内容</button></div><p class="muted">动作素材可以直接生成内容或训练计划；草稿、版本和本机模拟数据仍保留在内容记录中。</p></section><div class="library-tabs" role="tablist" aria-label="素材库分类"><button role="tab" aria-selected="${state.libraryTab === "movements"}" class="${state.libraryTab === "movements" ? "active" : ""}" data-library-tab="movements"><span>动作素材</span><strong>${trainingVisuals.length}</strong></button><button role="tab" aria-selected="${state.libraryTab === "content"}" class="${state.libraryTab === "content" ? "active" : ""}" data-library-tab="content"><span>内容记录</span><strong>${all.length}</strong></button></div>${state.libraryTab === "movements" ? movementLibraryView() : contentRecordsLibraryView(all, filteredCount)}`;
 }
 
 function xhsView() {
@@ -1004,6 +1054,13 @@ if (typeof document !== "undefined") {
   document.addEventListener("click", async event => {
     const nav = event.target.closest("[data-nav]");
     if (nav) { state.view = nav.dataset.nav; history.replaceState(null, "", location.pathname); render(); scrollTo(0, 0); return; }
+    const libraryTab = event.target.closest("[data-library-tab]");
+    if (libraryTab) {
+      state.libraryTab = libraryTab.dataset.libraryTab === "content" ? "content" : "movements";
+      render();
+      document.querySelector(`[data-library-tab="${state.libraryTab}"]`)?.focus();
+      return;
+    }
     const plannerChoice = event.target.closest("[data-plan-field]");
     if (plannerChoice) {
       const field = plannerChoice.dataset.planField;
@@ -1072,6 +1129,19 @@ if (typeof document !== "undefined") {
     if (!action) return;
     if (action === "enter-creator") { ensureDailyDraft(); state.view = "creator"; render(); scrollTo(0, 0); toast("今天的内容已经准备好"); return; }
     if (action === "enter-planner") { state.view = "planner"; render(); scrollTo(0, 0); return; }
+    if (action === "use-visual-content") {
+      const visual = trainingVisuals.find(item => item.id === actionButton.dataset.visualId);
+      if (!visual) { toast("暂时没有找到这个动作素材"); return; }
+      state.content = createContentFromVisual(visual);
+      state.selectedSceneId = state.content.sceneId;
+      state.cardIndex = 0;
+      state.view = "workbench";
+      upsert(state.content);
+      render();
+      setTimeout(() => document.querySelector("#editor")?.scrollIntoView({ behavior: "smooth" }), 0);
+      toast(`已围绕「${visual.name}」生成完整内容包`);
+      return;
+    }
     if (action === "quick-plan") {
       const visual = trainingVisuals.find(item => item.id === actionButton.dataset.visualId);
       if (!visual) { toast("暂时没有找到这个动作的训练计划"); return; }
@@ -1168,5 +1238,5 @@ if (typeof document !== "undefined") {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { CARD_WIDTH, CARD_HEIGHT, BACKUP_APP, BACKUP_VERSION, scenes, plannerOptions, exercisePlans, trainingVisuals, trainingVisualsForScene, createContent, normalizeContent, trainingEntryFor, safeTrainingEntry, localDateKey, dailySceneFor, missionStage, recentMissionDays, safeOfferConfig, recommendScene, createTrainingPlan, scanRisks, fullCopy, publishChecklist, historyStatusGroup, matchesHistoryRecord, scenePerformance, createBackupBundle, parseBackupText, mergeContentRecords, moveItem, nextTrainingEvent, crc32, zipFiles, snapshotData, restoreVersion };
+  module.exports = { CARD_WIDTH, CARD_HEIGHT, BACKUP_APP, BACKUP_VERSION, scenes, plannerOptions, exercisePlans, trainingVisuals, trainingVisualsForScene, createContent, createContentFromVisual, normalizeContent, trainingEntryFor, safeTrainingEntry, localDateKey, dailySceneFor, missionStage, recentMissionDays, safeOfferConfig, recommendScene, createTrainingPlan, scanRisks, fullCopy, publishChecklist, historyStatusGroup, matchesHistoryRecord, scenePerformance, createBackupBundle, parseBackupText, mergeContentRecords, moveItem, nextTrainingEvent, crc32, zipFiles, snapshotData, restoreVersion };
 }

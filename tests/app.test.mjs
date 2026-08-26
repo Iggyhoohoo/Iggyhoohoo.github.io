@@ -12,6 +12,7 @@ const {
   trainingVisuals,
   trainingVisualsForScene,
   createContent,
+  createContentFromVisual,
   normalizeContent,
   safeTrainingEntry,
   localDateKey,
@@ -216,6 +217,18 @@ test("首页训练图谱包含原创素材、组次、替代动作和场景映�
   assert.deepEqual(trainingVisualsForScene("glutes-20-min-low-quads").map(item => item.id), ["hip-thrust", "dumbbell-rdl"]);
   assert.deepEqual(trainingVisualsForScene("shoulders-low-trap-compensation").map(item => item.id), ["lateral-raise"]);
   assert.deepEqual(trainingVisualsForScene("first-gym-visit"), []);
+});
+
+test("动作素材可以生成聚焦单个动作的完整内容包", () => {
+  const visual = trainingVisuals[0];
+  const content = createContentFromVisual(visual, "https://example.test/");
+  assert.equal(content.cards.length, 7);
+  assert.equal(content.titles.length, 3);
+  assert.match(content.selectedTitle, new RegExp(visual.name));
+  assert.match(content.body, new RegExp(visual.intro));
+  assert.match(content.body, new RegExp(visual.alternative));
+  assert.equal(new URL(content.trainingEntry).searchParams.get("scene_id"), visual.sceneIds[0]);
+  assert.equal(scanRisks([content.body, ...content.cards.map(card => card.body)].join("\n")).length, 0);
 });
 
 test("经期状态优先匹配可调整计划且不会进入公开链接", () => {
