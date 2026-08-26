@@ -19,6 +19,8 @@ const {
   importedPostShareText,
   matchesImportedPost,
   normalizeDeletedImportedPostIds,
+  normalizeImportedPostSceneAssignments,
+  importedPostWithConfirmedScene,
   activeImportedPosts,
   normalizeContent,
   safeTrainingEntry,
@@ -146,11 +148,12 @@ test("训练入口只接受无账号信息的 HTTP 或 HTTPS URL", () => {
 });
 
 test("历史搜索可组合关键词、场景和状态", () => {
-  const content = createContent(scenes[4], "https://example.test/");
+  const periodScene = scenes.find(item => item.sceneId === "period-normal-day");
+  const content = createContent(periodScene, "https://example.test/");
   content.status = "素材已导出";
 
   assert.equal(historyStatusGroup(content.status), "exported");
-  assert.equal(matchesHistoryRecord(content, "经期", scenes[4].sceneId, "exported"), true);
+  assert.equal(matchesHistoryRecord(content, "经期", periodScene.sceneId, "exported"), true);
   assert.equal(matchesHistoryRecord(content, "经期", scenes[0].sceneId, "exported"), false);
   assert.equal(matchesHistoryRecord(content, "不存在", "all", "all"), false);
 });
@@ -208,7 +211,8 @@ test("姐妹训练问答能匹配场景并生成动作与安全入口", () => {
   assert.equal(recommendScene(answers).sceneId, "glutes-20-min-low-quads");
   const plan = createTrainingPlan(answers, "plan-1", "https://example.test/");
   const entry = new URL(plan.trainingEntry);
-  assert.equal(plan.exercises.length, 3);
+  assert.equal(plan.exercises.length, 4);
+  assert.ok(plan.exercises.every(exercise => /臀/.test(exercise.focus)));
   assert.equal(entry.searchParams.get("source"), "public_planner");
   assert.equal(entry.searchParams.get("content_id"), "plan-1");
   assert.equal(entry.searchParams.has("condition"), false);
@@ -285,19 +289,68 @@ test("历史图文移除列表只保留有效 ID 且可以生成可恢复的可�
   assert.equal(activeImportedPosts([]).length, importedPosts.length);
 });
 
+test("历史图文默认未分类，只有人工确认后才绑定训练场景", () => {
+  const post = importedPosts[0];
+  const confirmedSceneId = "first-gym-visit";
+  const assignments = normalizeImportedPostSceneAssignments({
+    [post.id]: confirmedSceneId,
+    unknown: confirmedSceneId,
+    [importedPosts[1].id]: "not-a-scene"
+  });
+  assert.deepEqual(assignments, { [post.id]: confirmedSceneId });
+  assert.equal(importedPostWithConfirmedScene(post, {}).sceneId, "");
+  assert.equal(importedPostWithConfirmedScene(post, assignments).sceneId, confirmedSceneId);
+  const visible = activeImportedPosts([], assignments);
+  assert.equal(visible.find(item => item.id === post.id).sceneId, confirmedSceneId);
+  assert.equal(visible.find(item => item.id === importedPosts[1].id).sceneId, "");
+  assert.equal(matchesImportedPost(visible[1], "", "unclassified"), true);
+});
+
 test("历史来源链接只接受无参数的公开笔记地址", () => {
   const clean = safeOwnedSourceUrl("https://www.xiaohongshu.com/discovery/item/6a5cd25c000000000a03809f?share_id=temporary#fragment");
   assert.equal(clean, "https://www.xiaohongshu.com/discovery/item/6a5cd25c000000000a03809f");
   assert.equal(safeOwnedSourceUrl("https://example.test/discovery/item/6a5cd25c000000000a03809f"), "");
 });
 
-test("经期状态优先匹配可调整计划且不会进入公开链接", () => {
+test("身体状态只调整强度，不覆盖主训练目标或进入公开链接", () => {
   const answers = { goal: "full-body", duration: "30", place: "home", equipment: "none", condition: "period-normal" };
   const plan = createTrainingPlan(answers, "plan-sensitive", "https://example.test/");
-  assert.equal(plan.sceneId, "period-normal-day");
+  assert.equal(plan.sceneId, "full-body-balanced");
+  assert.match(plan.reason, /不会因为状态选项换成别的部位/);
+  assert.match(plan.conditionNote, /主目标不变/);
   assert.equal(new URL(plan.trainingEntry).search.includes("period"), false);
-  assert.equal(new URL(plan.trainingEntry).searchParams.get("scene_id"), "adaptive-full-body");
+  assert.equal(new URL(plan.trainingEntry).searchParams.get("scene_id"), "full-body-balanced");
   assert.equal(new URL(plan.trainingEntry).searchParams.has("condition"), false);
+});
+
+test("练臀加经期正常只减少组数，不会混入哑铃划船", () => {
+  const answers = { goal: "glutes", duration: "40", place: "gym", equipment: "machines", condition: "period-normal" };
+  const plan = createTrainingPlan(answers, "plan-glutes-period", "https://example.test/");
+  assert.equal(plan.sceneId, "glutes-20-min-low-quads");
+  assert.equal(plan.exercises.length, 6);
+  assert.ok(plan.exercises.every(exercise => /臀/.test(exercise.focus)));
+  assert.doesNotMatch(plan.exercises.map(exercise => exercise.name).join(" "), /划船|下拉|推胸/);
+  assert.ok(plan.exercises.filter(exercise => /组/.test(exercise.prescription)).every(exercise => !/^3 组/.test(exercise.prescription)));
+});
+
+test("八类训练目标均映射到各自场景，分布不互相抢占", () => {
+  const expected = {
+    beginner: "first-gym-visit",
+    glutes: "glutes-20-min-low-quads",
+    legs: "legs-balanced-strength",
+    back: "back-posture-strength",
+    shoulders: "shoulders-low-trap-compensation",
+    "chest-arms": "chest-arms-foundation",
+    "full-body": "full-body-balanced",
+    return: "return-after-week-off"
+  };
+  const sceneIds = Object.entries(expected).map(([goal, sceneId]) => {
+    const plan = createTrainingPlan({ goal, duration: "30", place: "gym", equipment: "machines", condition: "normal" }, `plan-${goal}`, "https://example.test/");
+    assert.equal(plan.sceneId, sceneId);
+    assert.equal(plan.exercises.length, 5);
+    return plan.sceneId;
+  });
+  assert.equal(new Set(sceneIds).size, 8);
 });
 
 test("付费承接配置只接受安全的公开链接", () => {

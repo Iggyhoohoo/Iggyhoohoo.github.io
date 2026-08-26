@@ -9,6 +9,7 @@ const MAX_BACKUP_BYTES = 2 * 1024 * 1024;
 const DAILY_MISSION_KEY = "she-kailian-daily-missions-v1";
 const DAILY_MISSION_DAYS = 45;
 const DELETED_IMPORTED_POSTS_KEY = "she-kailian-deleted-imported-posts-v1";
+const IMPORTED_SCENE_ASSIGNMENTS_KEY = "she-kailian-imported-scene-assignments-v1";
 const PUBLIC_SCENE_ALIASES = { "period-normal-day": "adaptive-full-body" };
 const palettes = ["#e9f0ea", "#f4efe5", "#e7eef2", "#f5e8e1"];
 const importedPosts = typeof window !== "undefined" && Array.isArray(window.SHE_KAILIAN_IMPORTED_POSTS)
@@ -20,7 +21,11 @@ const importedPosts = typeof window !== "undefined" && Array.isArray(window.SHE_
 const scenes = [
   scene("first-gym-visit", "第一次去健身房", "熟悉环境并完成全身入门训练", 35, "商业健身房", ["固定器械", "哑铃"], "第一次到陌生健身房，有一点紧张", ["路线简单", "重量保守"], ["第一次去健身房，我只做这 5 件事", "健身房新手不必把所有器械都试一遍", "第一次训练，先把这份路线存下来"]),
   scene("glutes-20-min-low-quads", "20 分钟练臀，少练大腿前侧", "完成髋伸与髋外展为主的臀部训练", 20, "健身房力量区", ["臀推凳", "绳索", "髋外展机"], "时间紧，蹲类动作常感到大腿前侧更累", ["减少蹲类训练量", "保留动作控制"], ["只有 20 分钟，臀部训练可以这样排", "不想今天大腿前侧太抢戏？试试这套顺序", "20 分钟练臀清单，动作少但每组有目的"]),
+  scene("legs-balanced-strength", "腿部均衡力量", "兼顾大腿前侧、后侧与小腿的腿部训练", 35, "健身房或家中", ["固定器械", "哑铃", "自重"], "状态正常，想完整练腿", ["同一关节模式不重复堆量", "保留 2 次余量"], ["练腿不只做深蹲，这样安排更均衡", "一套兼顾前后侧的腿部训练", "今天练腿，动作顺序可以这样排"]),
+  scene("back-posture-strength", "背部基础力量", "完成下拉与水平拉为主的背部训练", 35, "健身房或家中", ["高位下拉", "绳索", "哑铃"], "想练背并保持动作稳定", ["肩膀不过度上提", "拉到可控范围"], ["背部训练先分清向下拉和向后拉", "想把背练得更稳，先排好这 5 个动作", "今天练背，不用每个动作都做到力竭"]),
   scene("shoulders-low-trap-compensation", "练肩但不想斜方肌过度代偿", "用可控重量完成侧平举与推举练习", 30, "健身房力量区", ["哑铃", "绳索"], "容易耸肩，想把动作做得更稳", ["不承诺完全无代偿", "先降重量再调整"], ["练肩总耸肩？先别急着加重量", "肩部训练想更稳，可以先看这 3 点", "今天练肩，先给动作留一点余量"]),
+  scene("chest-arms-foundation", "胸臂基础训练", "用推举、屈伸和弯举完成胸臂训练", 35, "健身房或家中", ["推胸器械", "哑铃", "绳索"], "想练胸和手臂，保持动作可控", ["肩前侧不硬顶", "手腕保持中立"], ["胸臂训练不用塞满动作", "女生胸臂日可以这样排", "推、伸、弯举，一次练清胸和手臂"]),
+  scene("full-body-balanced", "全身均衡训练", "用蹲、拉、推和核心完成全身训练", 35, "健身房或家中", ["固定器械", "哑铃", "自重"], "想让全身都活动到", ["覆盖主要动作模式", "不过度堆叠单一部位"], ["一套覆盖蹲拉推的全身训练", "不知道练哪里时，用这份全身清单", "全身训练不用每个部位都堆动作"]),
   scene("equipment-occupied", "健身房器械被占", "用同类动作替换完成当天训练", 40, "高峰期健身房", ["哑铃", "弹力带", "空地"], "计划内器械正在被使用", ["不等待单一器械", "保留训练目标"], ["器械被占，不用站在旁边等", "高峰期健身房的替换动作清单", "计划被打乱时，我会先守住训练目标"]),
   scene("period-normal-day", "经期但当天状态正常", "按正常状态完成可调整的全身训练", 30, "健身房或家中", ["哑铃", "自重"], "经期当天精神和体感正常", ["根据当天感受调整", "不包装成医疗建议"], ["经期状态正常，训练可以这样留余量", "今天不是必须躺平，也不用硬撑", "经期训练，我只看当天这几个信号"]),
   scene("return-after-week-off", "休息一周后恢复训练", "用较低总量重新建立训练节奏", 35, "健身房", ["固定器械", "哑铃"], "休息一周，身体无明显异常", ["降低总量", "不追补缺席训练"], ["休息一周后，第一练别急着补课", "恢复训练先做减法", "停练一周，我会把第一天这样排"])
@@ -37,11 +42,14 @@ const riskRules = [
 
 const plannerOptions = {
   goal: [
-    ["beginner", "第一次开始", "想先熟悉训练节奏"],
-    ["glutes", "练臀", "臀部发力和髋伸为主"],
-    ["shoulders", "练肩", "动作稳定，不追重量"],
-    ["full-body", "全身活动", "今天想把身体动起来"],
-    ["return", "恢复训练", "停了一阵，先找回节奏"]
+    ["beginner", "新手全身", "熟悉器械和训练顺序"],
+    ["glutes", "臀部", "髋伸、外展，不混入背部动作"],
+    ["legs", "腿部", "兼顾大腿前侧与后侧"],
+    ["back", "背部", "下拉、划船和肩胛控制"],
+    ["shoulders", "肩部", "侧平举、推举和后束"],
+    ["chest-arms", "胸臂", "推举、三头和二头"],
+    ["full-body", "全身", "蹲、拉、推和核心"],
+    ["return", "恢复", "停练后降低总量重启"]
   ],
   duration: [["15", "15 分钟", "快速完成"], ["20", "20 分钟", "刚好一组主训练"], ["30", "30 分钟", "从热身到收尾"], ["40", "40 分钟", "更完整的安排"]],
   place: [["gym", "健身房", "可以使用公共器械"], ["home", "在家", "需要更少器械"]],
@@ -49,42 +57,93 @@ const plannerOptions = {
   condition: [["normal", "状态正常", "按正常余量安排"], ["low", "今天有点累", "减少动作和组数"], ["period-normal", "经期但状态正常", "按体感保留调整空间"]]
 };
 
+const GOAL_SCENE_IDS = {
+  beginner: "first-gym-visit",
+  glutes: "glutes-20-min-low-quads",
+  legs: "legs-balanced-strength",
+  back: "back-posture-strength",
+  shoulders: "shoulders-low-trap-compensation",
+  "chest-arms": "chest-arms-foundation",
+  "full-body": "full-body-balanced",
+  return: "return-after-week-off"
+};
+
 const exercisePlans = {
   "first-gym-visit": [
-    ["低强度热身", "5–6 分钟", "跑步机慢走或单车；能正常说话的强度", "原地踏步"],
-    ["坐姿腿举", "3 组 × 10 次", "先调座椅，再用能稳定完成的重量", "抱铃箱式深蹲"],
-    ["坐姿划船", "3 组 × 10 次", "肩膀放松，手肘向后带", "单臂哑铃划船"],
-    ["坐姿推胸", "2 组 × 10 次", "动作范围舒适，不锁死手肘", "斜板俯卧撑"]
+    ["低强度热身", "5–6 分钟", "慢走或单车；保持能正常说话的强度", "原地踏步", "体温与关节活动", "any"],
+    ["坐姿腿举", "3 组 × 10 次", "先调座椅，再用能稳定完成的重量", "自重箱式深蹲", "腿部推蹬", "machines"],
+    ["坐姿划船", "3 组 × 10 次", "肩膀放松，手肘向后带", "俯身毛巾拉背", "背部水平拉", "machines"],
+    ["坐姿推胸", "2 组 × 10 次", "动作范围舒适，不锁死手肘", "斜板俯卧撑", "胸部水平推", "machines"],
+    ["臀桥", "2 组 × 12 次", "脚掌踩稳，顶端不过度反弓腰", "地面臀桥", "臀部髋伸", "any"],
+    ["死虫式", "2 组 × 8 次/侧", "腰背保持舒适，动作慢一点", "仰卧交替抬脚", "躯干稳定", "any"]
   ],
   "glutes-20-min-low-quads": [
-    ["臀桥或臀推", "3 组 × 10 次", "顶端停 1 秒，腰部不必过度反弓", "地面臀桥"],
-    ["哑铃罗马尼亚硬拉", "3 组 × 10 次", "髋部向后，重量贴近腿", "弹力带早安式"],
-    ["髋外展", "3 组 × 12 次", "动作慢一点，不借惯性弹开", "侧卧髋外展"],
-    ["绳索后踢", "2 组 × 12 次/侧", "骨盆保持稳定，动作幅度不用大", "四点跪姿后抬腿"]
+    ["臀部激活", "4 分钟", "用轻松动作确认髋部活动范围", "徒手臀桥", "臀部热身", "any"],
+    ["臀推", "3 组 × 10 次", "顶端停 1 秒，腰部不必过度反弓", "地面臀桥", "臀大肌 · 髋伸", "machines"],
+    ["罗马尼亚硬拉", "3 组 × 10 次", "髋部向后，重量贴近腿", "徒手早安式", "臀部与大腿后侧", "dumbbell"],
+    ["髋外展", "3 组 × 12 次", "动作慢一点，不借惯性弹开", "侧卧髋外展", "臀中肌 · 外展", "machines"],
+    ["绳索后踢", "2 组 × 12 次/侧", "骨盆保持稳定，动作幅度不用大", "四点跪姿后抬腿", "臀大肌 · 单侧控制", "machines"],
+    ["45° 髋伸", "2 组 × 12 次", "从髋部折叠和伸展，不用腰部甩动", "蛙式臀桥", "臀部收尾", "machines"]
+  ],
+  "legs-balanced-strength": [
+    ["腿部动态热身", "5 分钟", "完成髋、膝和踝的舒适活动", "原地踏步加徒手髋铰链", "腿部热身", "any"],
+    ["腿举", "3 组 × 10 次", "脚掌踩稳，膝盖沿脚尖方向移动", "自重深蹲", "大腿前侧与臀部", "machines"],
+    ["罗马尼亚硬拉", "3 组 × 10 次", "髋向后，背部保持稳定", "徒手早安式", "大腿后侧", "dumbbell"],
+    ["保加利亚分腿蹲", "2 组 × 8 次/侧", "先用小幅度，保持前脚踩稳", "后撤箭步蹲", "单侧腿部", "dumbbell"],
+    ["坐姿腿弯举", "2 组 × 12 次", "控制回放，不让重量快速落下", "滑布腿弯举", "大腿后侧屈膝", "machines"],
+    ["站姿提踵", "3 组 × 12 次", "顶端停顿，缓慢落下", "徒手提踵", "小腿", "any"]
+  ],
+  "back-posture-strength": [
+    ["肩胛热身", "4 分钟", "缓慢完成肩胛上提、下沉与后缩", "站姿肩胛绕环", "肩胛活动", "any"],
+    ["高位下拉", "3 组 × 10 次", "先让肩膀下沉，再把手肘带向身体两侧", "弹力带直臂下拉", "背阔肌 · 垂直拉", "machines"],
+    ["坐姿划船", "3 组 × 10 次", "胸口保持稳定，手肘向后带", "单臂哑铃划船", "中背 · 水平拉", "machines"],
+    ["胸托哑铃划船", "2 组 × 10 次", "胸口有支撑，不用腰部借力", "俯身反向划臂", "上背", "dumbbell"],
+    ["绳索面拉", "2 组 × 12 次", "重量轻一点，手肘走舒适路径", "俯卧 W 抬手", "后肩与肩胛控制", "machines"],
+    ["直臂下压", "2 组 × 12 次", "手臂微屈，用背部带动到身体两侧", "弹力带直臂下拉", "背阔肌收尾", "machines"]
   ],
   "shoulders-low-trap-compensation": [
-    ["靠墙滑手", "2 组 × 8 次", "先感受肩胛自然转动", "站姿肩胛绕环"],
-    ["哑铃侧平举", "3 组 × 12 次", "降重量，手臂抬到舒适范围", "单臂绳索侧平举"],
-    ["坐姿哑铃推举", "2 组 × 10 次", "保持呼吸，不用追求完全伸直", "器械推肩"],
-    ["反向飞鸟", "3 组 × 12 次", "胸口有支撑时更容易稳定", "绳索面拉"]
+    ["靠墙滑手", "2 组 × 8 次", "先感受肩胛自然转动", "站姿肩胛绕环", "肩胛热身", "any"],
+    ["哑铃侧平举", "3 组 × 12 次", "降重量，手臂抬到舒适范围", "徒手侧平举停顿", "三角肌中束", "dumbbell"],
+    ["坐姿推肩", "3 组 × 10 次", "保持呼吸，不用追求完全伸直", "半跪姿单臂推举", "三角肌前束", "machines"],
+    ["反向飞鸟", "3 组 × 12 次", "胸口有支撑时更容易稳定", "俯身徒手反向飞鸟", "三角肌后束", "machines"],
+    ["单臂绳索侧平举", "2 组 × 12 次/侧", "让手臂走舒适路径，不用耸肩硬抬", "侧卧侧平举", "中束单侧控制", "machines"],
+    ["轻重量 Y 举", "2 组 × 10 次", "幅度以肩部舒适为准", "俯卧 Y 抬手", "肩胛上回旋", "dumbbell"]
+  ],
+  "chest-arms-foundation": [
+    ["上肢动态热身", "4 分钟", "活动肩肘腕，先做一组轻重量", "墙面俯卧撑", "上肢热身", "any"],
+    ["坐姿推胸", "3 组 × 10 次", "肩胛贴稳靠背，手腕保持中立", "斜板俯卧撑", "胸部", "machines"],
+    ["上斜哑铃卧推", "3 组 × 10 次", "下放到肩部舒适的位置", "跪姿俯卧撑", "上胸与肱三头肌", "dumbbell"],
+    ["绳索夹胸", "2 组 × 12 次", "手肘微屈，动作范围可控", "仰卧徒手合掌推压", "胸部内收", "machines"],
+    ["绳索下压", "2 组 × 12 次", "上臂稳定在身体两侧", "窄距斜板俯卧撑", "肱三头肌", "machines"],
+    ["哑铃弯举", "2 组 × 12 次", "手肘不向前跑，控制回放", "水瓶弯举", "肱二头肌", "dumbbell"]
+  ],
+  "full-body-balanced": [
+    ["全身动态热身", "5 分钟", "用低强度活动检查今天的状态", "原地踏步与关节活动", "全身热身", "any"],
+    ["腿举", "3 组 × 10 次", "脚掌踩稳，动作范围保持舒适", "自重深蹲", "下肢推", "machines"],
+    ["罗马尼亚硬拉", "3 组 × 10 次", "髋向后，重量贴近腿", "徒手早安式", "髋伸", "dumbbell"],
+    ["坐姿划船", "3 组 × 10 次", "肩膀放松，手肘向后带", "单臂哑铃划船", "上肢拉", "machines"],
+    ["坐姿推胸", "2 组 × 10 次", "手腕保持中立，不锁死手肘", "斜板俯卧撑", "上肢推", "machines"],
+    ["死虫式", "2 组 × 8 次/侧", "保持顺畅呼吸，动作慢一点", "仰卧交替抬脚", "躯干稳定", "any"]
   ],
   "equipment-occupied": [
-    ["动态热身", "5 分钟", "先完成关节活动，不守着器械等", "原地活动"],
-    ["哑铃罗马尼亚硬拉", "3 组 × 10 次", "用髋伸替代被占用的后侧链器械", "弹力带早安式"],
-    ["单臂哑铃划船", "3 组 × 10 次/侧", "用长凳或固定支撑稳定身体", "弹力带划船"],
-    ["哑铃地板卧推", "3 组 × 10 次", "地面限制动作范围，保持手腕中立", "斜板俯卧撑"]
+    ["动态热身", "5 分钟", "先完成关节活动，不守着器械等", "原地活动", "全身热身", "any"],
+    ["哑铃罗马尼亚硬拉", "3 组 × 10 次", "用髋伸替代被占用的后侧链器械", "徒手早安式", "髋伸", "dumbbell"],
+    ["单臂哑铃划船", "3 组 × 10 次/侧", "用长凳或固定支撑稳定身体", "弹力带划船", "上肢拉", "dumbbell"],
+    ["哑铃地板卧推", "3 组 × 10 次", "地面限制动作范围，保持手腕中立", "斜板俯卧撑", "上肢推", "dumbbell"]
   ],
   "period-normal-day": [
-    ["轻松热身", "5–8 分钟", "边活动边确认今天的真实体感", "原地慢走"],
-    ["箱式深蹲", "2 组 × 10 次", "选择舒服的幅度和重量", "坐站练习"],
-    ["哑铃划船", "2 组 × 10 次/侧", "呼吸顺畅，不憋气硬撑", "弹力带划船"],
-    ["臀桥", "2 组 × 12 次", "动作可控即可，不追求灼烧感", "髋部活动"]
+    ["轻松热身", "5–8 分钟", "边活动边确认今天的真实体感", "原地慢走", "全身热身", "any"],
+    ["箱式深蹲", "2 组 × 10 次", "选择舒服的幅度和重量", "坐站练习", "下肢推", "dumbbell"],
+    ["哑铃划船", "2 组 × 10 次/侧", "呼吸顺畅，不憋气硬撑", "弹力带划船", "上肢拉", "dumbbell"],
+    ["臀桥", "2 组 × 12 次", "动作可控即可，不追求灼烧感", "髋部活动", "髋伸", "any"]
   ],
   "return-after-week-off": [
-    ["低强度热身", "6 分钟", "用熟悉动作重新检查状态", "慢走加动态活动"],
-    ["腿举", "2 组 × 10 次", "使用停练前更轻的重量", "箱式深蹲"],
-    ["坐姿划船", "2 组 × 10 次", "每组留出 2–3 次余量", "哑铃划船"],
-    ["坐姿推胸", "2 组 × 10 次", "总量先减，不补缺席训练", "斜板俯卧撑"]
+    ["低强度热身", "6 分钟", "用熟悉动作重新检查状态", "慢走加动态活动", "全身热身", "any"],
+    ["腿举", "2 组 × 10 次", "使用停练前更轻的重量", "箱式深蹲", "下肢推", "machines"],
+    ["坐姿划船", "2 组 × 10 次", "每组留出 2–3 次余量", "单臂哑铃划船", "上肢拉", "machines"],
+    ["坐姿推胸", "2 组 × 10 次", "总量先减，不补缺席训练", "斜板俯卧撑", "上肢推", "machines"],
+    ["臀桥", "2 组 × 10 次", "用熟悉幅度完成，不追求力竭", "地面臀桥", "髋伸", "any"],
+    ["死虫式", "2 组 × 6 次/侧", "保持呼吸和躯干稳定", "仰卧交替抬脚", "躯干稳定", "any"]
   ]
 };
 
@@ -164,6 +223,7 @@ let state = {
   archiveImageIndex: 0,
   archiveDeleteTargetId: "",
   deletedImportedPostIds: deletedImportedPostIds(),
+  importedPostSceneAssignments: importedPostSceneAssignments(),
   libraryTab: importedPosts.length ? "archive" : "movements",
   dailyContentId: null,
   plannerAnswers: { goal: "beginner", duration: "20", place: "gym", equipment: "machines", condition: "normal" },
@@ -346,9 +406,42 @@ function saveDeletedImportedPostIds(ids) {
   return normalized;
 }
 
-function activeImportedPosts(deletedIds = state.deletedImportedPostIds) {
+function normalizeImportedPostSceneAssignments(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const knownPostIds = new Set(importedPosts.map(post => post.id));
+  const knownSceneIds = new Set(scenes.map(sceneData => sceneData.sceneId));
+  return Object.fromEntries(Object.entries(value).filter(([postId, sceneId]) => knownPostIds.has(postId) && knownSceneIds.has(sceneId)));
+}
+
+function importedPostSceneAssignments() {
+  if (typeof localStorage === "undefined") return {};
+  try {
+    return normalizeImportedPostSceneAssignments(JSON.parse(localStorage.getItem(IMPORTED_SCENE_ASSIGNMENTS_KEY) || "{}"));
+  } catch {
+    return {};
+  }
+}
+
+function saveImportedPostSceneAssignments(assignments) {
+  const normalized = normalizeImportedPostSceneAssignments(assignments);
+  if (typeof localStorage === "undefined") return normalized;
+  try {
+    localStorage.setItem(IMPORTED_SCENE_ASSIGNMENTS_KEY, JSON.stringify(normalized));
+  } catch {
+    return state.importedPostSceneAssignments;
+  }
+  return normalized;
+}
+
+function importedPostWithConfirmedScene(post, assignments = state.importedPostSceneAssignments) {
+  if (!post) return null;
+  const normalized = normalizeImportedPostSceneAssignments(assignments);
+  return { ...post, sceneId: normalized[post.id] || "" };
+}
+
+function activeImportedPosts(deletedIds = state.deletedImportedPostIds, assignments = state.importedPostSceneAssignments) {
   const deleted = new Set(normalizeDeletedImportedPostIds(deletedIds));
-  return importedPosts.filter(post => !deleted.has(post.id));
+  return importedPosts.filter(post => !deleted.has(post.id)).map(post => importedPostWithConfirmedScene(post, assignments));
 }
 
 function upsert(content) {
@@ -444,40 +537,68 @@ function safeOfferConfig(raw = globalThis.SHE_KAILIAN_CONFIG) {
 
 function recommendScene(answers) {
   const input = { goal: "beginner", duration: "20", place: "gym", equipment: "machines", condition: "normal", ...(answers || {}) };
-  const goalScene = {
-    beginner: "first-gym-visit",
-    glutes: "glutes-20-min-low-quads",
-    shoulders: "shoulders-low-trap-compensation",
-    "full-body": "equipment-occupied",
-    return: "return-after-week-off"
-  };
-  const duration = Number(input.duration) || 20;
-  const scored = scenes.map(sceneData => {
-    let score = sceneData.sceneId === goalScene[input.goal] ? 60 : 0;
-    score -= Math.abs(sceneData.durationMinutes - duration) * 0.7;
-    if (input.condition === "period-normal" && sceneData.sceneId === "period-normal-day") score += 80;
-    if (input.condition === "low" && sceneData.sceneId === "return-after-week-off") score += 28;
-    if (input.place === "home" && ["period-normal-day", "equipment-occupied"].includes(sceneData.sceneId)) score += 16;
-    if (input.equipment === "none" && ["period-normal-day", "equipment-occupied"].includes(sceneData.sceneId)) score += 18;
-    if (input.equipment === "machines" && sceneData.equipment.some(item => /器械|髋外展机/.test(item))) score += 10;
-    if (input.equipment === "dumbbell" && sceneData.equipment.some(item => /哑铃|弹力带/.test(item))) score += 10;
-    return { sceneData, score };
+  const sceneId = GOAL_SCENE_IDS[input.goal] || GOAL_SCENE_IDS.beginner;
+  return scenes.find(sceneData => sceneData.sceneId === sceneId) || scenes[0];
+}
+
+function plannerOptionLabel(field, value) {
+  return plannerOptions[field]?.find(([optionValue]) => optionValue === value)?.[1] || value;
+}
+
+function adjustedPrescription(prescription, condition) {
+  if (!/\d+\s*组/.test(prescription) || condition === "normal") return prescription;
+  return prescription.replace(/^(\d+)\s*组/, (_, raw) => {
+    const groups = Number(raw);
+    if (condition === "low") return `${Math.max(1, Math.min(2, groups - 1))} 组`;
+    if (condition === "period-normal" && groups >= 3) return `${groups - 1} 组`;
+    return `${groups} 组`;
   });
-  return scored.sort((a, b) => b.score - a.score || a.sceneData.durationMinutes - b.sceneData.durationMinutes)[0].sceneData;
+}
+
+function exerciseCountForDuration(duration, condition) {
+  const base = duration <= 15 ? 3 : duration <= 20 ? 4 : duration <= 30 ? 5 : 6;
+  return condition === "low" ? Math.max(3, base - 1) : base;
+}
+
+function planExercisesFor(sceneId, answers, duration) {
+  const input = { place: "gym", equipment: "machines", condition: "normal", ...(answers || {}) };
+  const exerciseCount = exerciseCountForDuration(duration, input.condition);
+  return (exercisePlans[sceneId] || []).slice(0, exerciseCount).map(([name, prescription, cue, alternative, focus = "训练动作", required = "any"]) => {
+    const useAlternative = input.equipment === "none" || (required !== "any" && required !== input.equipment) || (required === "machines" && input.place === "home");
+    return {
+      name: useAlternative ? alternative : name,
+      prescription: adjustedPrescription(prescription, input.condition),
+      cue,
+      alternative: useAlternative ? name : alternative,
+      focus,
+      usedAlternative: useAlternative
+    };
+  });
 }
 
 function createTrainingPlan(answers, planId = uid(), baseHref) {
   const normalizedAnswers = { goal: "beginner", duration: "20", place: "gym", equipment: "machines", condition: "normal", ...(answers || {}) };
   const sceneData = recommendScene(normalizedAnswers);
   const requestedDuration = Number(normalizedAnswers.duration) || sceneData.durationMinutes;
-  const exerciseCount = requestedDuration <= 20 ? 3 : 4;
-  const exercises = (exercisePlans[sceneData.sceneId] || []).slice(0, exerciseCount).map(([name, prescription, cue, alternative]) => ({ name, prescription, cue, alternative }));
+  const goalLabel = plannerOptionLabel("goal", normalizedAnswers.goal);
+  const conditionNote = normalizedAnswers.condition === "low"
+    ? "今天有点累：主目标不变，少做 1 个动作，并把工作组压到 1–2 组。"
+    : normalizedAnswers.condition === "period-normal"
+      ? "经期但状态正常：主目标不变，3 组动作调整为 2 组；任何不适都可以停止。"
+      : "状态正常：每组保留约 2 次余量，不要求做到力竭。";
+  const equipmentLabel = plannerOptionLabel("equipment", normalizedAnswers.equipment);
+  const placeLabel = plannerOptionLabel("place", normalizedAnswers.place);
+  const equipmentNote = `${placeLabel} · ${equipmentLabel}：不具备条件的动作已换成同目标替代动作。`;
+  const exercises = planExercisesFor(sceneData.sceneId, normalizedAnswers, requestedDuration);
   const entry = trainingEntryFor(sceneData, planId, baseHref, "public_planner", requestedDuration, PUBLIC_SCENE_ALIASES[sceneData.sceneId] || sceneData.sceneId);
   return {
     planId,
     sceneId: sceneData.sceneId,
-    title: sceneData.contentTheme,
-    reason: normalizedAnswers.condition === "low" ? "今天状态偏低，计划会减少总量并保留余量。" : normalizedAnswers.condition === "period-normal" ? "按你今天的体感匹配，可随时减少组数或停止。" : `按你的目标和 ${requestedDuration} 分钟时间匹配。`,
+    title: `${requestedDuration} 分钟${goalLabel}训练`,
+    focus: sceneData.trainingGoal,
+    reason: `先锁定“${goalLabel}”作为主训练，再按时间、器械和状态调整；不会因为状态选项换成别的部位。`,
+    conditionNote,
+    equipmentNote,
     durationMinutes: requestedDuration,
     answers: normalizedAnswers,
     exercises,
@@ -584,7 +705,8 @@ function createContentFromImportedPost(post, baseHref) {
 }
 
 function matchesImportedPost(post, query = "", sceneId = "all") {
-  if (sceneId !== "all" && post.sceneId !== sceneId) return false;
+  if (sceneId === "unclassified" && post.sceneId) return false;
+  if (!["all", "unclassified"].includes(sceneId) && post.sceneId !== sceneId) return false;
   const keyword = String(query || "").trim().toLocaleLowerCase("zh-CN");
   if (!keyword) return true;
   const sceneData = scenes.find(item => item.sceneId === post.sceneId);
@@ -762,7 +884,7 @@ function trainingAtlasView() {
 }
 
 function homeView() {
-  return `<section class="home-hero"><div class="home-copy"><span class="badge dark">她开练 · 内容到训练</span><h1>你负责分享，<br>她们从这里开练。</h1><p>一个入口服务两件事：主理人每天准备一篇小红书内容；训练用户回答几个问题，马上拿到今天能做的计划。</p></div><div class="role-grid"><article class="role-card creator-role"><span class="role-number">01</span><p class="eyebrow">给我自己用</p><h2>今天发一条</h2><p>打开即准备今日草稿，编辑、导出图片包、复制完整文案，再去小红书确认发布。</p><ul><li>每天只生成 1 个日更任务</li><li>自动检查风险和素材完整度</li><li>记录连续发布进度</li></ul><button class="btn primary wide" data-action="enter-creator">进入我的日更运营台</button></article><article class="role-card member-role"><span class="role-number">02</span><p class="eyebrow">给姐妹们用</p><h2>看动作，选计划</h2><p>先从动作图里看目标区域、组次和替代方案，再补充时间、地点与今天的状态。</p><div class="member-visual-teaser" aria-hidden="true">${trainingVisuals.map(item => `<img src="${esc(item.image)}" alt="" width="1086" height="1448" decoding="async">`).join("")}</div><button class="btn primary wide" data-action="enter-planner">我是来选训练的</button></article></div></section>${trainingAtlasView()}<section class="section clarity-strip" aria-label="产品工作方式"><div><strong>1 条 / 天</strong><span>主理人日更任务</span></div><div><strong>6 个</strong><span>具体训练场景</span></div><div><strong>3:4</strong><span>轮播图片直接导出</span></div><div><strong>人工确认</strong><span>当前小红书发布方式</span></div></section><section class="section"><div class="section-head"><div><p class="eyebrow">两条清楚的路径</p><h2>内容负责找到人，训练负责留下人</h2></div></div><div class="journey-grid"><article class="panel journey-card"><span>主理人</span><h3>今日草稿 → 发布素材 → 小红书确认</h3><p>工作台帮你把每天要做的事情收成一个任务，不再从六个场景和几十个按钮开始。</p></article><article class="panel journey-card"><span>训练用户</span><h3>选择条件 → 获得计划 → 免费开始</h3><p>用户看到的是自己的训练问题，不会看到内容 ID、发布适配器或运营术语。</p></article><article class="panel journey-card"><span>变现</span><h3>免费体验 → 连续计划 → 正式收款入口</h3><p>当前先验证有人愿意开始训练；商品、价格和支付链接配置后，再开启真实付费按钮。</p></article></div></section>`;
+  return `<section class="home-hero"><div class="home-copy"><span class="badge dark">她开练 · 内容到训练</span><h1>你负责分享，<br>她们从这里开练。</h1><p>一个入口服务两件事：主理人每天准备一篇小红书内容；训练用户回答几个问题，马上拿到今天能做的计划。</p></div><div class="role-grid"><article class="role-card creator-role"><span class="role-number">01</span><p class="eyebrow">给我自己用</p><h2>今天发一条</h2><p>打开即准备今日草稿，编辑、导出图片包、复制完整文案，再去小红书确认发布。</p><ul><li>每天只生成 1 个日更任务</li><li>自动检查风险和素材完整度</li><li>记录连续发布进度</li></ul><button class="btn primary wide" data-action="enter-creator">进入我的日更运营台</button></article><article class="role-card member-role"><span class="role-number">02</span><p class="eyebrow">给姐妹们用</p><h2>看动作，选计划</h2><p>先从动作图里看目标区域、组次和替代方案，再补充时间、地点与今天的状态。</p><div class="member-visual-teaser" aria-hidden="true">${trainingVisuals.map(item => `<img src="${esc(item.image)}" alt="" width="1086" height="1448" decoding="async">`).join("")}</div><button class="btn primary wide" data-action="enter-planner">我是来选训练的</button></article></div></section>${trainingAtlasView()}<section class="section clarity-strip" aria-label="产品工作方式"><div><strong>1 条 / 天</strong><span>主理人日更任务</span></div><div><strong>8 类</strong><span>姐妹端训练目标</span></div><div><strong>3:4</strong><span>轮播图片直接导出</span></div><div><strong>人工确认</strong><span>当前小红书发布方式</span></div></section><section class="section"><div class="section-head"><div><p class="eyebrow">两条清楚的路径</p><h2>内容负责找到人，训练负责留下人</h2></div></div><div class="journey-grid"><article class="panel journey-card"><span>主理人</span><h3>今日草稿 → 发布素材 → 小红书确认</h3><p>工作台每天只突出当日任务；其他场景和历史素材放进内容库，需要时再选。</p></article><article class="panel journey-card"><span>训练用户</span><h3>选择条件 → 获得计划 → 免费开始</h3><p>用户看到的是自己的训练问题，不会看到内容 ID、发布适配器或运营术语。</p></article><article class="panel journey-card"><span>变现</span><h3>免费体验 → 连续计划 → 正式收款入口</h3><p>当前先验证有人愿意开始训练；商品、价格和支付链接配置后，再开启真实付费按钮。</p></article></div></section>`;
 }
 
 function creatorView() {
@@ -795,11 +917,11 @@ function planResultView(result) {
   const sceneData = scenes.find(item => item.sceneId === result.sceneId) || scenes[0];
   const visualItems = trainingVisualsForScene(result.sceneId);
   const visualRail = visualItems.length ? `<div class="plan-visual-rail" aria-label="匹配动作示意">${visualItems.map(item => `<article><img src="${esc(item.image)}" alt="${esc(item.alt)}" width="1086" height="1448" loading="lazy" decoding="async"><div><span>${esc(item.tag)}</span><strong>${esc(item.name)}</strong><small>${esc(item.prescription)} · 替代：${esc(item.alternative)}</small></div></article>`).join("")}</div>` : "";
-  return `<section class="section plan-result" id="plan-result"><div class="section-head"><div><p class="eyebrow">今天适合这样练</p><h2>${esc(result.title)}</h2><p class="muted">${esc(result.reason)}</p></div><span class="badge">约 ${result.durationMinutes} 分钟</span></div>${visualRail}<div class="plan-result-grid"><div class="panel exercise-panel"><ol class="exercise-list">${result.exercises.map((exercise, index) => `<li><span>${String(index + 1).padStart(2, "0")}</span><div><strong>${esc(exercise.name)}</strong><b>${esc(exercise.prescription)}</b><p>${esc(exercise.cue)}</p><small>没有条件时：${esc(exercise.alternative)}</small></div></li>`).join("")}</ol><div class="notice subtle"><strong>按今天的体感调整</strong><p>训练建议不是医疗诊断。出现明显疼痛、眩晕或异常不适时停止，并按需寻求专业帮助。</p></div><div class="actions"><a class="btn primary" href="${esc(result.trainingEntry)}">免费开始今天训练</a><button class="btn" data-action="reset-plan">重新选择</button></div></div><aside class="panel paid-offer"><span class="badge">连续训练</span><h3>${esc(offer.name)}</h3><p>${esc(offer.summary)}</p><div class="offer-price">${esc(offer.price)}</div><ul><li>根据时间和器械安排每天任务</li><li>每次训练都有替代动作</li><li>先完成免费体验，再决定是否加入</li></ul>${offer.checkoutUrl ? `<a class="btn primary wide" href="${esc(offer.checkoutUrl)}" target="_blank" rel="noopener noreferrer">查看并加入计划</a>` : `<button class="btn primary wide" disabled>正式收款入口待配置</button>`}<p class="field-help">${offer.checkoutUrl ? "支付和交付以正式商品页说明为准。" : "当前不收款，也不会显示假订单或假支付成功。"}</p></aside></div><div class="context-strip"><span>匹配场景：<strong>${esc(sceneData.contentTheme)}</strong></span><span>来源：姐妹自选训练</span><span>数据：当前浏览器本机体验</span></div></section>`;
+  return `<section class="section plan-result" id="plan-result"><div class="section-head"><div><p class="eyebrow">今天适合这样练</p><h2>${esc(result.title)}</h2><p class="muted">${esc(result.reason)}</p></div><span class="badge">约 ${result.durationMinutes} 分钟</span></div><div class="plan-logic" aria-label="计划匹配说明"><div><small>主训练目标</small><strong>${esc(result.focus)}</strong></div><div><small>状态怎么影响计划</small><strong>${esc(result.conditionNote)}</strong></div><div><small>器械怎么适配</small><strong>${esc(result.equipmentNote)}</strong></div></div>${visualRail}<div class="plan-result-grid"><div class="panel exercise-panel"><ol class="exercise-list">${result.exercises.map((exercise, index) => `<li><span>${String(index + 1).padStart(2, "0")}</span><div><em class="exercise-focus">${esc(exercise.focus)}</em><strong>${esc(exercise.name)}</strong><b>${esc(exercise.prescription)}</b><p>${esc(exercise.cue)}</p><small>${exercise.usedAlternative ? "当前已替换；原动作" : "没有条件时可换"}：${esc(exercise.alternative)}</small></div></li>`).join("")}</ol><div class="notice subtle"><strong>按今天的体感调整</strong><p>训练建议不是医疗诊断。出现明显疼痛、眩晕或异常不适时停止，并按需寻求专业帮助。</p></div><div class="actions"><a class="btn primary" href="${esc(result.trainingEntry)}">免费开始今天训练</a><button class="btn" data-action="reset-plan">重新选择</button></div></div><aside class="panel paid-offer"><span class="badge">连续训练</span><h3>${esc(offer.name)}</h3><p>${esc(offer.summary)}</p><div class="offer-price">${esc(offer.price)}</div><ul><li>根据时间和器械安排每天任务</li><li>每次训练都有替代动作</li><li>先完成免费体验，再决定是否加入</li></ul>${offer.checkoutUrl ? `<a class="btn primary wide" href="${esc(offer.checkoutUrl)}" target="_blank" rel="noopener noreferrer">查看并加入计划</a>` : `<button class="btn primary wide" disabled>正式收款入口待配置</button>`}<p class="field-help">${offer.checkoutUrl ? "支付和交付以正式商品页说明为准。" : "当前不收款，也不会显示假订单或假支付成功。"}</p></aside></div><div class="context-strip"><span>匹配场景：<strong>${esc(sceneData.contentTheme)}</strong></span><span>来源：姐妹自选训练</span><span>数据：当前浏览器本机体验</span></div></section>`;
 }
 
 function plannerView() {
-  return `<section class="planner-hero"><div><span class="badge dark">给今天的你</span><h1>不用懂课表，<br>我帮你选今天怎么练。</h1><p>选完目标、时间、地点、器械和状态，就会得到动作、组次和替代方案。全程不用注册。</p></div><div class="planner-promise"><strong>1 分钟</strong><span>选好今天的训练</span><small>感受因人而异，不替代医疗建议</small></div></section><section class="section planner-form" aria-label="训练计划选择">${plannerOptionGroup("goal", "1. 今天最想解决什么？")}${plannerOptionGroup("duration", "2. 你有多少时间？")}${plannerOptionGroup("place", "3. 在哪里练？")}${plannerOptionGroup("equipment", "4. 手边有什么？")}${plannerOptionGroup("condition", "5. 今天状态怎么样？")}<div class="planner-submit"><div><strong>条件选好了</strong><span>不会把经期或身体状态写进公开链接。</span></div><button class="btn primary" data-action="generate-plan">生成我的今日训练</button></div></section>${state.plannerResult ? planResultView(state.plannerResult) : ""}`;
+  return `<section class="planner-hero"><div><span class="badge dark">给今天的你</span><h1>先选练哪里，<br>再按今天的条件调整。</h1><p>训练目标决定动作类型；时间、地点、器械和状态只会调整数量、组次与替代动作，不会把练臀变成练背。全程不用注册。</p></div><div class="planner-promise"><strong>8 类</strong><span>目标各自对应动作库</span><small>感受因人而异，不替代医疗建议</small></div></section><section class="section planner-form" aria-label="训练计划选择">${plannerOptionGroup("goal", "1. 今天的主训练目标是什么？")}${plannerOptionGroup("duration", "2. 你有多少时间？")}${plannerOptionGroup("place", "3. 在哪里练？")}${plannerOptionGroup("equipment", "4. 手边有什么？")}${plannerOptionGroup("condition", "5. 今天状态怎么样？")}<div class="planner-submit"><div><strong>主目标已锁定，其他条件只做调整</strong><span>经期或身体状态不会进入公开链接，也不会替你做医疗判断。</span></div><button class="btn primary" data-action="generate-plan">生成我的今日训练</button></div></section>${state.plannerResult ? planResultView(state.plannerResult) : ""}`;
 }
 
 function render() {
@@ -901,9 +1023,10 @@ function movementLibraryView() {
 }
 
 function importedPostCard(post, index) {
-  const sceneData = scenes.find(item => item.sceneId === post.sceneId) || scenes[0];
+  const sceneData = scenes.find(item => item.sceneId === post.sceneId);
+  const sceneLabel = sceneData?.contentTheme || "未分类";
   const excerpt = post.body ? `${post.body.slice(0, 92)}${post.body.length > 92 ? "…" : ""}` : "这篇笔记没有单独正文，主要内容在图片与话题中。";
-  return `<article class="panel archive-card" data-action="view-imported-post" data-imported-id="${post.id}"><button class="archive-cover" type="button" data-action="view-imported-post" data-imported-id="${post.id}" aria-label="查看《${esc(post.title)}》详情"><img src="${esc(post.images[0])}" alt="《${esc(post.title)}》封面" width="1080" height="1440" loading="${index < 6 ? "eager" : "lazy"}" decoding="async"><span>${post.images.length} 张</span><i>点击查看</i></button><div class="archive-copy"><div class="archive-meta"><time datetime="${esc(post.date)}">${esc(formatArchiveDate(post.date))}${post.edited ? " · 曾编辑" : ""}</time><span>${esc(sceneData.contentTheme)}</span></div><h2><button type="button" data-action="view-imported-post" data-imported-id="${post.id}">${esc(post.title)}</button></h2><p class="archive-excerpt">${esc(excerpt)}</p><div class="archive-topics">${post.topics.slice(0, 4).map(topic => `<span>#${esc(topic)}</span>`).join("")}</div><div class="archive-card-actions"><button class="btn primary" data-action="view-imported-post" data-imported-id="${post.id}">查看详情</button><button class="btn" data-action="share-imported-post" data-imported-id="${post.id}">一键转发</button><button class="text-btn danger-text" data-action="request-delete-imported" data-imported-id="${post.id}">移除</button></div></div></article>`;
+  return `<article class="panel archive-card" data-action="view-imported-post" data-imported-id="${post.id}"><button class="archive-cover" type="button" data-action="view-imported-post" data-imported-id="${post.id}" aria-label="查看《${esc(post.title)}》详情"><img src="${esc(post.images[0])}" alt="《${esc(post.title)}》封面" width="1080" height="1440" loading="${index < 6 ? "eager" : "lazy"}" decoding="async"><span>${post.images.length} 张</span><i>点击查看</i></button><div class="archive-copy"><div class="archive-meta"><time datetime="${esc(post.date)}">${esc(formatArchiveDate(post.date))}${post.edited ? " · 曾编辑" : ""}</time><span class="${sceneData ? "confirmed" : "unclassified"}">${esc(sceneLabel)}</span></div><h2><button type="button" data-action="view-imported-post" data-imported-id="${post.id}">${esc(post.title)}</button></h2><p class="archive-excerpt">${esc(excerpt)}</p><div class="archive-topics">${post.topics.slice(0, 4).map(topic => `<span>#${esc(topic)}</span>`).join("")}</div><div class="archive-card-actions"><button class="btn primary" data-action="view-imported-post" data-imported-id="${post.id}">查看详情</button><button class="btn" data-action="share-imported-post" data-imported-id="${post.id}">一键转发</button><button class="text-btn danger-text" data-action="request-delete-imported" data-imported-id="${post.id}">移除</button></div></div></article>`;
 }
 
 function importedPostsResultsView() {
@@ -917,16 +1040,17 @@ function importedPostsLibraryView() {
   const active = activeImportedPosts();
   const filteredCount = active.filter(post => matchesImportedPost(post, state.archiveQuery, state.archiveSceneId)).length;
   const imageCount = active.reduce((sum, post) => sum + post.images.length, 0);
+  const confirmedCount = active.filter(post => post.sceneId).length;
   const deletedCount = importedPosts.length - active.length;
-  return `<div role="tabpanel" aria-label="我的历史图文"><section class="section library-panel archive-summary"><div class="library-summary"><div><p class="eyebrow">本人账号历史图文 · 2026.07.09–08.01</p><h2>点击卡片看详情，再决定编辑、转发或移除</h2><p class="muted">图片按原比例完整显示。手机点击“一键转发”会调起系统分享；不支持时自动复制原文和原笔记链接。</p></div><div><strong>${active.length}</strong><span>篇可用笔记 · ${imageCount} 张图</span>${deletedCount ? `<button class="text-btn" data-action="restore-deleted-imported">恢复已移除 ${deletedCount} 篇</button>` : ""}</div></div></section><section class="panel archive-filters section" aria-label="历史图文筛选"><div><label class="label" for="archive-query">搜索历史图文</label><input id="archive-query" class="field" data-archive-query value="${esc(state.archiveQuery)}" placeholder="标题、正文、话题或训练场景"></div><div><label class="label" for="archive-scene">训练场景</label><select id="archive-scene" class="field" data-archive-scene><option value="all">全部场景</option>${scenes.map(sceneData => `<option value="${sceneData.sceneId}" ${state.archiveSceneId === sceneData.sceneId ? "selected" : ""}>${esc(sceneData.contentTheme)}</option>`).join("")}</select></div><div class="filter-result"><strong data-archive-count>${filteredCount}</strong><span>篇匹配内容</span></div></section><section id="archive-results" class="section">${importedPostsResultsView()}</section><p class="field-help section">“移除”只保存在当前浏览器，可恢复；不会删除你的小红书原笔记。系统分享也不代表内容已经发布。</p></div>`;
+  return `<div role="tabpanel" aria-label="我的历史图文"><section class="section library-panel archive-summary"><div class="library-summary"><div><p class="eyebrow">本人账号历史图文 · 2026.07.09–08.01</p><h2>历史内容不再自动猜场景</h2><p class="muted">默认全部显示“未分类”。打开详情并由你确认训练场景后，才允许转成绑定训练入口的草稿。</p></div><div><strong>${confirmedCount} / ${active.length}</strong><span>篇已确认场景 · ${imageCount} 张图</span>${deletedCount ? `<button class="text-btn" data-action="restore-deleted-imported">恢复已移除 ${deletedCount} 篇</button>` : ""}</div></div></section><section class="panel archive-filters section" aria-label="历史图文筛选"><div><label class="label" for="archive-query">搜索历史图文</label><input id="archive-query" class="field" data-archive-query value="${esc(state.archiveQuery)}" placeholder="标题、正文、话题或训练场景"></div><div><label class="label" for="archive-scene">训练场景</label><select id="archive-scene" class="field" data-archive-scene><option value="all">全部场景</option><option value="unclassified" ${state.archiveSceneId === "unclassified" ? "selected" : ""}>未分类</option>${scenes.map(sceneData => `<option value="${sceneData.sceneId}" ${state.archiveSceneId === sceneData.sceneId ? "selected" : ""}>${esc(sceneData.contentTheme)}</option>`).join("")}</select></div><div class="filter-result"><strong data-archive-count>${filteredCount}</strong><span>篇匹配内容</span></div></section><section id="archive-results" class="section">${importedPostsResultsView()}</section><p class="field-help section">场景选择只保存在当前浏览器。未确认场景的历史内容仍可查看、转发和下载，但不会生成带错误训练入口的草稿。</p></div>`;
 }
 
 function importedPostDetailView() {
   const post = activeImportedPosts().find(item => item.id === state.archiveDetailId);
   if (!post) return "";
-  const sceneData = scenes.find(item => item.sceneId === post.sceneId) || scenes[0];
+  const sceneData = scenes.find(item => item.sceneId === post.sceneId);
   const imageIndex = Math.min(Math.max(state.archiveImageIndex, 0), post.images.length - 1);
-  return `<div class="archive-dialog-backdrop" data-action="close-imported-detail"><section class="archive-dialog" role="dialog" aria-modal="true" aria-labelledby="archive-dialog-title" data-dialog-panel><button class="archive-dialog-close" type="button" data-action="close-imported-detail" aria-label="关闭详情">×</button><div class="archive-detail-media"><div class="archive-detail-main"><img src="${esc(post.images[imageIndex])}" alt="《${esc(post.title)}》第 ${imageIndex + 1} 张图片" width="1080" height="1440"><span>${imageIndex + 1} / ${post.images.length}</span></div>${post.images.length > 1 ? `<div class="archive-detail-thumbs" aria-label="选择图片">${post.images.map((image, index) => `<button type="button" class="${index === imageIndex ? "active" : ""}" data-action="select-imported-image" data-imported-id="${post.id}" data-image-index="${index}" aria-label="查看第 ${index + 1} 张图片" aria-pressed="${index === imageIndex}"><img src="${esc(image)}" alt="" loading="${index < 4 ? "eager" : "lazy"}" decoding="async"><span>${index + 1}</span></button>`).join("")}</div>` : ""}</div><div class="archive-detail-copy"><div class="archive-meta"><time datetime="${esc(post.date)}">${esc(formatArchiveDate(post.date))}${post.edited ? " · 曾编辑" : ""}</time><span>${esc(sceneData.contentTheme)}</span></div><h2 id="archive-dialog-title">${esc(post.title)}</h2><div class="archive-detail-body">${esc(post.body || "这篇笔记没有单独正文，主要内容在图片与话题中。")}</div><div class="archive-topics">${post.topics.map(topic => `<span>#${esc(topic)}</span>`).join("")}</div><div class="archive-detail-actions"><button class="btn primary" data-action="use-imported-post" data-imported-id="${post.id}">转成可编辑草稿</button><button class="btn share-btn" data-action="share-imported-post" data-imported-id="${post.id}">一键转发</button><button class="btn" data-action="copy-imported-post" data-imported-id="${post.id}">复制原文</button><button class="btn" data-action="download-imported-images" data-imported-id="${post.id}">下载图片包</button><a class="btn" href="${esc(post.sourceUrl)}" target="_blank" rel="noopener noreferrer">查看原笔记</a></div><p class="archive-share-note">一键转发会打开手机系统分享面板；是否选择小红书并发送，仍由你确认。</p><button class="text-btn danger-text archive-delete" data-action="request-delete-imported" data-imported-id="${post.id}">从当前内容库移除</button></div></section></div>`;
+  return `<div class="archive-dialog-backdrop" data-action="close-imported-detail"><section class="archive-dialog" role="dialog" aria-modal="true" aria-labelledby="archive-dialog-title" data-dialog-panel><button class="archive-dialog-close" type="button" data-action="close-imported-detail" aria-label="关闭详情">×</button><div class="archive-detail-media"><div class="archive-detail-main"><img src="${esc(post.images[imageIndex])}" alt="《${esc(post.title)}》第 ${imageIndex + 1} 张图片" width="1080" height="1440"><span>${imageIndex + 1} / ${post.images.length}</span></div>${post.images.length > 1 ? `<div class="archive-detail-thumbs" aria-label="选择图片">${post.images.map((image, index) => `<button type="button" class="${index === imageIndex ? "active" : ""}" data-action="select-imported-image" data-imported-id="${post.id}" data-image-index="${index}" aria-label="查看第 ${index + 1} 张图片" aria-pressed="${index === imageIndex}"><img src="${esc(image)}" alt="" loading="${index < 4 ? "eager" : "lazy"}" decoding="async"><span>${index + 1}</span></button>`).join("")}</div>` : ""}</div><div class="archive-detail-copy"><div class="archive-meta"><time datetime="${esc(post.date)}">${esc(formatArchiveDate(post.date))}${post.edited ? " · 曾编辑" : ""}</time><span class="${sceneData ? "confirmed" : "unclassified"}">${esc(sceneData?.contentTheme || "未分类")}</span></div><h2 id="archive-dialog-title">${esc(post.title)}</h2><div class="archive-scene-editor"><label class="label" for="imported-scene-${post.id}">确认对应的训练场景</label><select id="imported-scene-${post.id}" class="field" data-imported-scene data-imported-id="${post.id}"><option value="">未分类，不绑定训练入口</option>${scenes.map(item => `<option value="${item.sceneId}" ${post.sceneId === item.sceneId ? "selected" : ""}>${esc(item.contentTheme)}</option>`).join("")}</select><p>${sceneData ? `已确认：转成草稿后会绑定「${esc(sceneData.contentTheme)}」训练入口。` : "请按这篇内容真正承接的训练需求选择；不要仅凭标题关键词猜测。"}</p></div><div class="archive-detail-body">${esc(post.body || "这篇笔记没有单独正文，主要内容在图片与话题中。")}</div><div class="archive-topics">${post.topics.map(topic => `<span>#${esc(topic)}</span>`).join("")}</div><div class="archive-detail-actions"><button class="btn primary" data-action="use-imported-post" data-imported-id="${post.id}" ${sceneData ? "" : `disabled title="请先确认训练场景"`}>${sceneData ? "转成可编辑草稿" : "先确认场景再转成草稿"}</button><button class="btn share-btn" data-action="share-imported-post" data-imported-id="${post.id}">一键转发</button><button class="btn" data-action="copy-imported-post" data-imported-id="${post.id}">复制原文</button><button class="btn" data-action="download-imported-images" data-imported-id="${post.id}">下载图片包</button><a class="btn" href="${esc(post.sourceUrl)}" target="_blank" rel="noopener noreferrer">查看原笔记</a></div><p class="archive-share-note">一键转发会打开手机系统分享面板；是否选择小红书并发送，仍由你确认。</p><button class="text-btn danger-text archive-delete" data-action="request-delete-imported" data-imported-id="${post.id}">从当前内容库移除</button></div></section></div>`;
 }
 
 function importedPostDeleteConfirmView() {
@@ -981,9 +1105,9 @@ function renderTraining() {
   }
   const events = getSessionEvents(contentId);
   const requestedDuration = Number(query.get("duration")) || sceneData?.durationMinutes || 20;
-  const planExercises = (exercisePlans[sceneId] || []).slice(0, requestedDuration <= 20 ? 3 : 4).map(([name, prescription, cue, alternative]) => ({ name, prescription, cue, alternative }));
+  const planExercises = planExercisesFor(sceneId, { place: "gym", equipment: "machines", condition: "normal" }, requestedDuration);
   const offer = safeOfferConfig();
-  document.querySelector("#app").innerHTML = `<section class="panel landing"><div class="landing-head"><span class="badge dark">她开练 · 今日训练</span><h1>${esc(sceneData?.contentTheme || "训练场景已带入")}</h1><p>${isPublicPlanner ? "这是刚刚根据你的选择生成的训练。" : "这个入口继承了笔记对应的训练场景。"} 数据只在当前浏览器记录，不是小红书官方数据。</p></div><div class="landing-body">${!content && !isPublicPlanner ? `<div class="notice"><strong>当前设备没有找到原草稿</strong><p>链接参数仍可用于体验，但这台设备不会产生可回查的内容归因记录。</p></div>` : ""}<div class="offer"><span class="badge">${esc(content?.priceLabel || "免费体验")}</span><h2>${esc(content?.offerTitle || "今天的训练清单已经准备好")}</h2><p class="muted">${esc(content?.offerSummary || `约 ${requestedDuration} 分钟，先按自己的状态完成，不用追求一次做到满分。`)}</p><button class="btn primary" data-training="offer" ${events.offer ? "disabled" : ""}>${events.offer ? "本次已领取" : esc(content?.ctaLabel || "领取并开始")}</button><p class="field-help">当前入口不收款，点击不代表收入。</p></div><div class="training-steps"><div class="${events.offer ? "done" : "active"}"><span>1</span><strong>领取清单</strong></div><div class="${events.start ? "done" : events.offer ? "active" : ""}"><span>2</span><strong>开始训练</strong></div><div class="${events.complete ? "done" : events.start ? "active" : ""}"><span>3</span><strong>完成训练</strong></div></div><section class="training-plan"><div class="section-head"><div><p class="eyebrow">动作安排</p><h2>照着顺序完成</h2></div><span class="badge">${requestedDuration} 分钟</span></div><ol class="exercise-list">${planExercises.map((exercise, index) => `<li><span>${String(index + 1).padStart(2, "0")}</span><div><strong>${esc(exercise.name)}</strong><b>${esc(exercise.prescription)}</b><p>${esc(exercise.cue)}</p><small>替代：${esc(exercise.alternative)}</small></div></li>`).join("")}</ol></section><div class="actions"><button class="btn primary" data-training="start" ${events.start ? "disabled" : ""}>${events.start ? "本次已开始" : "开始今天训练"}</button><button class="btn" data-training="complete" ${events.complete ? "disabled" : ""}>${events.complete ? "本次已完成" : "完成训练"}</button><a class="btn" href="./">返回首页</a></div><p id="training-status" class="training-status" role="status">${esc(state.trainingMessage)}</p><div class="paid-next"><div><span class="badge">下一步</span><h2>${esc(offer.name)}</h2><p>${esc(offer.summary)}</p></div>${offer.checkoutUrl ? `<a class="btn primary" href="${esc(offer.checkoutUrl)}" target="_blank" rel="noopener noreferrer">${esc(offer.price)} · 查看计划</a>` : `<button class="btn" disabled>付费入口待配置</button>`}</div><details class="technical-details"><summary>查看入口参数</summary><dl class="conditions">${[["scene_id", routeSceneId], ["content_id", contentId], ["source", source], ["duration", `${requestedDuration} 分钟`], ["goal", query.get("goal") || ""]].map(([key, value]) => `<div><dt>${key}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl></details></div></section>`;
+  document.querySelector("#app").innerHTML = `<section class="panel landing"><div class="landing-head"><span class="badge dark">她开练 · 今日训练</span><h1>${esc(sceneData?.contentTheme || "训练场景已带入")}</h1><p>${isPublicPlanner ? "这是刚刚根据你的选择生成的训练。" : "这个入口继承了笔记对应的训练场景。"} 数据只在当前浏览器记录，不是小红书官方数据。</p></div><div class="landing-body">${!content && !isPublicPlanner ? `<div class="notice"><strong>当前设备没有找到原草稿</strong><p>链接参数仍可用于体验，但这台设备不会产生可回查的内容归因记录。</p></div>` : ""}<div class="offer"><span class="badge">${esc(content?.priceLabel || "免费体验")}</span><h2>${esc(content?.offerTitle || "今天的训练清单已经准备好")}</h2><p class="muted">${esc(content?.offerSummary || `约 ${requestedDuration} 分钟，先按自己的状态完成，不用追求一次做到满分。`)}</p><button class="btn primary" data-training="offer" ${events.offer ? "disabled" : ""}>${events.offer ? "本次已领取" : esc(content?.ctaLabel || "领取并开始")}</button><p class="field-help">当前入口不收款，点击不代表收入。</p></div><div class="training-steps"><div class="${events.offer ? "done" : "active"}"><span>1</span><strong>领取清单</strong></div><div class="${events.start ? "done" : events.offer ? "active" : ""}"><span>2</span><strong>开始训练</strong></div><div class="${events.complete ? "done" : events.start ? "active" : ""}"><span>3</span><strong>完成训练</strong></div></div><section class="training-plan"><div class="section-head"><div><p class="eyebrow">动作安排</p><h2>照着顺序完成</h2></div><span class="badge">${requestedDuration} 分钟</span></div><ol class="exercise-list">${planExercises.map((exercise, index) => `<li><span>${String(index + 1).padStart(2, "0")}</span><div><em class="exercise-focus">${esc(exercise.focus)}</em><strong>${esc(exercise.name)}</strong><b>${esc(exercise.prescription)}</b><p>${esc(exercise.cue)}</p><small>替代：${esc(exercise.alternative)}</small></div></li>`).join("")}</ol></section><div class="actions"><button class="btn primary" data-training="start" ${events.start ? "disabled" : ""}>${events.start ? "本次已开始" : "开始今天训练"}</button><button class="btn" data-training="complete" ${events.complete ? "disabled" : ""}>${events.complete ? "本次已完成" : "完成训练"}</button><a class="btn" href="./">返回首页</a></div><p id="training-status" class="training-status" role="status">${esc(state.trainingMessage)}</p><div class="paid-next"><div><span class="badge">下一步</span><h2>${esc(offer.name)}</h2><p>${esc(offer.summary)}</p></div>${offer.checkoutUrl ? `<a class="btn primary" href="${esc(offer.checkoutUrl)}" target="_blank" rel="noopener noreferrer">${esc(offer.price)} · 查看计划</a>` : `<button class="btn" disabled>付费入口待配置</button>`}</div><details class="technical-details"><summary>查看入口参数</summary><dl class="conditions">${[["scene_id", routeSceneId], ["content_id", contentId], ["source", source], ["duration", `${requestedDuration} 分钟`], ["goal", query.get("goal") || ""]].map(([key, value]) => `<div><dt>${key}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl></details></div></section>`;
 }
 
 function updateSaveStatus(message) {
@@ -1073,6 +1197,16 @@ function bindInputs() {
   document.querySelector("[data-history-status]")?.addEventListener("change", event => { state.historyStatus = event.target.value; refreshHistoryResults(); });
   document.querySelector("[data-archive-query]")?.addEventListener("input", event => { state.archiveQuery = event.target.value; refreshImportedPostsResults(); });
   document.querySelector("[data-archive-scene]")?.addEventListener("change", event => { state.archiveSceneId = event.target.value; refreshImportedPostsResults(); });
+  document.querySelector("[data-imported-scene]")?.addEventListener("change", event => {
+    const postId = event.target.dataset.importedId;
+    const sceneId = event.target.value;
+    const next = { ...state.importedPostSceneAssignments };
+    if (scenes.some(sceneData => sceneData.sceneId === sceneId)) next[postId] = sceneId;
+    else delete next[postId];
+    state.importedPostSceneAssignments = saveImportedPostSceneAssignments(next);
+    render();
+    toast(sceneId ? "训练场景已确认，转换草稿时会使用这个入口" : "已改为未分类，不会绑定训练入口");
+  });
   document.querySelector("[data-backup-input]")?.addEventListener("change", async event => {
     const input = event.target;
     const file = input.files?.[0];
@@ -1393,8 +1527,9 @@ if (typeof document !== "undefined") {
       return;
     }
     if (action === "use-imported-post") {
-      const post = importedPosts.find(item => item.id === actionButton.dataset.importedId);
+      const post = activeImportedPosts().find(item => item.id === actionButton.dataset.importedId);
       if (!post) { toast("暂时没有找到这篇历史图文"); return; }
+      if (!post.sceneId) { toast("请先在详情里确认这篇内容对应的训练场景"); return; }
       state.content = createContentFromImportedPost(post);
       state.selectedSceneId = state.content.sceneId;
       state.cardIndex = 0;
@@ -1543,5 +1678,5 @@ if (typeof document !== "undefined") {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { CARD_WIDTH, CARD_HEIGHT, BACKUP_APP, BACKUP_VERSION, scenes, plannerOptions, exercisePlans, trainingVisuals, importedPosts, trainingVisualsForScene, createContent, createContentFromVisual, createContentFromImportedPost, importedPostCopy, importedPostShareText, matchesImportedPost, normalizeDeletedImportedPostIds, activeImportedPosts, normalizeContent, trainingEntryFor, safeTrainingEntry, safeOwnedSourceUrl, localDateKey, dailySceneFor, missionStage, recentMissionDays, safeOfferConfig, recommendScene, createTrainingPlan, scanRisks, fullCopy, publishChecklist, historyStatusGroup, matchesHistoryRecord, scenePerformance, createBackupBundle, parseBackupText, mergeContentRecords, moveItem, nextTrainingEvent, crc32, zipFiles, snapshotData, restoreVersion };
+  module.exports = { CARD_WIDTH, CARD_HEIGHT, BACKUP_APP, BACKUP_VERSION, scenes, plannerOptions, exercisePlans, trainingVisuals, importedPosts, trainingVisualsForScene, createContent, createContentFromVisual, createContentFromImportedPost, importedPostCopy, importedPostShareText, matchesImportedPost, normalizeDeletedImportedPostIds, normalizeImportedPostSceneAssignments, importedPostWithConfirmedScene, activeImportedPosts, normalizeContent, trainingEntryFor, safeTrainingEntry, safeOwnedSourceUrl, localDateKey, dailySceneFor, missionStage, recentMissionDays, safeOfferConfig, recommendScene, createTrainingPlan, scanRisks, fullCopy, publishChecklist, historyStatusGroup, matchesHistoryRecord, scenePerformance, createBackupBundle, parseBackupText, mergeContentRecords, moveItem, nextTrainingEvent, crc32, zipFiles, snapshotData, restoreVersion };
 }
