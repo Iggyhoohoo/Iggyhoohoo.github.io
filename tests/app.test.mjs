@@ -6,11 +6,21 @@ const require = createRequire(import.meta.url);
 const {
   CARD_WIDTH,
   CARD_HEIGHT,
+  BACKUP_APP,
+  BACKUP_VERSION,
   scenes,
   createContent,
   normalizeContent,
+  safeTrainingEntry,
   scanRisks,
   fullCopy,
+  publishChecklist,
+  historyStatusGroup,
+  matchesHistoryRecord,
+  scenePerformance,
+  createBackupBundle,
+  parseBackupText,
+  mergeContentRecords,
   moveItem,
   nextTrainingEvent,
   crc32,
@@ -95,4 +105,64 @@ test("导出画布尺寸和 ZIP 文件结构正确", async () => {
   const bytes = new Uint8Array(await zip.arrayBuffer());
   assert.deepEqual([...bytes.slice(0, 4)], [0x50, 0x4b, 0x03, 0x04]);
   assert.deepEqual([...bytes.slice(-22, -18)], [0x50, 0x4b, 0x05, 0x06]);
+});
+
+test("发布检查覆盖素材、风险和归因入口", () => {
+  const content = createContent(scenes[3], "https://example.test/");
+  assert.equal(publishChecklist(content).every(item => item.complete), true);
+
+  content.selectedTitle = "七天瘦大腿";
+  content.cards = content.cards.slice(0, 5);
+  const pending = publishChecklist(content).filter(item => !item.complete).map(item => item.id);
+  assert.ok(pending.includes("risk"));
+  assert.ok(pending.includes("cards"));
+});
+
+test("训练入口只接受无账号信息的 HTTP 或 HTTPS URL", () => {
+  const unsafe = safeTrainingEntry("javascript:alert(1)", scenes[0], "content-safe", "https://example.test/");
+  const credentialed = safeTrainingEntry("https://user:pass@example.test/path", scenes[0], "content-safe", "https://example.test/");
+
+  assert.equal(new URL(unsafe).protocol, "https:");
+  assert.equal(new URL(unsafe).searchParams.get("content_id"), "content-safe");
+  assert.equal(new URL(credentialed).username, "");
+});
+
+test("历史搜索可组合关键词、场景和状态", () => {
+  const content = createContent(scenes[4], "https://example.test/");
+  content.status = "素材已导出";
+
+  assert.equal(historyStatusGroup(content.status), "exported");
+  assert.equal(matchesHistoryRecord(content, "经期", scenes[4].sceneId, "exported"), true);
+  assert.equal(matchesHistoryRecord(content, "经期", scenes[0].sceneId, "exported"), false);
+  assert.equal(matchesHistoryRecord(content, "不存在", "all", "all"), false);
+});
+
+test("场景排行按开始训练、访问和内容数汇总", () => {
+  const first = createContent(scenes[0], "https://example.test/");
+  const second = createContent(scenes[1], "https://example.test/");
+  first.metrics = { visits: 3, offerClicks: 2, starts: 1, completes: 1 };
+  second.metrics = { visits: 4, offerClicks: 3, starts: 2, completes: 1 };
+
+  const ranking = scenePerformance([first, second]);
+  assert.equal(ranking[0].sceneId, scenes[1].sceneId);
+  assert.equal(ranking[0].startRate, 50);
+  assert.equal(ranking[0].completeRate, 50);
+});
+
+test("版本化备份可解析并按更新时间安全合并", () => {
+  const older = createContent(scenes[2], "https://example.test/");
+  older.contentId = "same-content";
+  older.updatedAt = "2026-08-25T00:00:00.000Z";
+  const newer = normalizeContent({ ...older, selectedTitle: "更新后的标题", updatedAt: "2026-08-26T00:00:00.000Z", trainingEntry: "javascript:alert(1)" });
+  const bundle = createBackupBundle([newer], "2026-08-26T01:00:00.000Z");
+
+  assert.equal(bundle.app, BACKUP_APP);
+  assert.equal(bundle.version, BACKUP_VERSION);
+  const parsed = parseBackupText(JSON.stringify(bundle));
+  const merged = mergeContentRecords([older], parsed);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].selectedTitle, "更新后的标题");
+  assert.match(merged[0].trainingEntry, /^https:\/\//);
+  assert.throws(() => parseBackupText("{broken"), /有效的 JSON/);
+  assert.throws(() => parseBackupText(JSON.stringify({ app: "other", version: 1, records: [] })), /不受支持/);
 });

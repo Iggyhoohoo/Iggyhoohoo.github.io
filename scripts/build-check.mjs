@@ -10,8 +10,8 @@ for (const file of files) {
   contents[file] = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
 }
 
-assert.match(contents["index.html"], /styles\.css\?v=3/);
-assert.match(contents["index.html"], /app\.js\?v=2/);
+assert.match(contents["index.html"], /styles\.css\?v=4/);
+assert.match(contents["index.html"], /app\.js\?v=4/);
 assert.match(contents["app.js"], /CARD_WIDTH = 1080/);
 assert.match(contents["app.js"], /CARD_HEIGHT = 1440/);
 assert.match(contents["app.js"], /未配置小红书官方分享权限/);
