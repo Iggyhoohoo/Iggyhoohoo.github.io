@@ -8,6 +8,7 @@ const BACKUP_VERSION = 1;
 const MAX_BACKUP_BYTES = 2 * 1024 * 1024;
 const DAILY_MISSION_KEY = "she-kailian-daily-missions-v1";
 const DAILY_MISSION_DAYS = 45;
+const DELETED_IMPORTED_POSTS_KEY = "she-kailian-deleted-imported-posts-v1";
 const PUBLIC_SCENE_ALIASES = { "period-normal-day": "adaptive-full-body" };
 const palettes = ["#e9f0ea", "#f4efe5", "#e7eef2", "#f5e8e1"];
 const importedPosts = typeof window !== "undefined" && Array.isArray(window.SHE_KAILIAN_IMPORTED_POSTS)
@@ -159,6 +160,10 @@ let state = {
   historyStatus: "all",
   archiveQuery: "",
   archiveSceneId: "all",
+  archiveDetailId: "",
+  archiveImageIndex: 0,
+  archiveDeleteTargetId: "",
+  deletedImportedPostIds: deletedImportedPostIds(),
   libraryTab: importedPosts.length ? "archive" : "movements",
   dailyContentId: null,
   plannerAnswers: { goal: "beginner", duration: "20", place: "gym", equipment: "machines", condition: "normal" },
@@ -312,6 +317,38 @@ function saveRecords(next) {
   } catch {
     return false;
   }
+}
+
+function normalizeDeletedImportedPostIds(value) {
+  const knownIds = new Set(importedPosts.map(post => post.id));
+  return [...new Set(Array.isArray(value) ? value : [])]
+    .filter(id => typeof id === "string" && knownIds.has(id))
+    .slice(0, importedPosts.length);
+}
+
+function deletedImportedPostIds() {
+  if (typeof localStorage === "undefined") return [];
+  try {
+    return normalizeDeletedImportedPostIds(JSON.parse(localStorage.getItem(DELETED_IMPORTED_POSTS_KEY) || "[]"));
+  } catch {
+    return [];
+  }
+}
+
+function saveDeletedImportedPostIds(ids) {
+  const normalized = normalizeDeletedImportedPostIds(ids);
+  if (typeof localStorage === "undefined") return normalized;
+  try {
+    localStorage.setItem(DELETED_IMPORTED_POSTS_KEY, JSON.stringify(normalized));
+  } catch {
+    return state.deletedImportedPostIds;
+  }
+  return normalized;
+}
+
+function activeImportedPosts(deletedIds = state.deletedImportedPostIds) {
+  const deleted = new Set(normalizeDeletedImportedPostIds(deletedIds));
+  return importedPosts.filter(post => !deleted.has(post.id));
 }
 
 function upsert(content) {
@@ -506,6 +543,10 @@ function createContentFromVisual(visual, baseHref) {
 function importedPostCopy(post) {
   const topics = (post?.topics || []).map(topic => `#${topic}`).join(" ");
   return [post?.title, post?.body, topics].filter(Boolean).join("\n\n");
+}
+
+function importedPostShareText(post) {
+  return [importedPostCopy(post), safeOwnedSourceUrl(post?.sourceUrl)].filter(Boolean).join("\n\n");
 }
 
 function createContentFromImportedPost(post, baseHref) {
@@ -776,8 +817,11 @@ function render() {
   if (isTraining) return renderTraining();
   const app = document.querySelector("#app");
   app.innerHTML = state.view === "home" ? homeView() : state.view === "creator" ? creatorView() : state.view === "planner" ? plannerView() : state.view === "analytics" ? monetizeView() : state.view === "history" ? historyView() : state.view === "xhs" ? xhsView() : workbenchView();
+  document.body.classList.toggle("modal-open", Boolean(state.archiveDetailId || state.archiveDeleteTargetId));
   bindInputs();
   refreshDerived();
+  if (state.archiveDeleteTargetId) setTimeout(() => document.querySelector('[data-action="cancel-delete-imported"]')?.focus(), 0);
+  else if (state.archiveDetailId) setTimeout(() => document.querySelector(".archive-dialog-close")?.focus(), 0);
 }
 
 function workbenchView() {
@@ -858,20 +902,37 @@ function movementLibraryView() {
 
 function importedPostCard(post, index) {
   const sceneData = scenes.find(item => item.sceneId === post.sceneId) || scenes[0];
-  const excerpt = post.body ? `${post.body.slice(0, 150)}${post.body.length > 150 ? "…" : ""}` : "这篇笔记没有单独正文，主要内容在图片与话题中。";
-  return `<article class="panel archive-card"><div class="archive-cover"><img src="${esc(post.images[0])}" alt="《${esc(post.title)}》封面" width="1080" height="1440" loading="${index < 3 ? "eager" : "lazy"}" decoding="async"><span>${post.images.length} 张</span></div><div class="archive-copy"><div class="archive-meta"><time datetime="${esc(post.date)}">${esc(formatArchiveDate(post.date))}${post.edited ? " · 曾编辑" : ""}</time><span>${esc(sceneData.contentTheme)}</span></div><h2>${esc(post.title)}</h2><p class="archive-excerpt">${esc(excerpt)}</p><div class="archive-topics">${post.topics.slice(0, 6).map(topic => `<span>#${esc(topic)}</span>`).join("")}</div><details><summary>查看完整正文和全部图片</summary><p class="archive-body">${esc(post.body || "无单独正文")}</p><div class="archive-image-rail">${post.images.map((image, imageIndex) => `<a href="${esc(image)}" target="_blank" rel="noopener noreferrer" aria-label="打开《${esc(post.title)}》第 ${imageIndex + 1} 张图片"><img src="${esc(image)}" alt="《${esc(post.title)}》第 ${imageIndex + 1} 张图片" loading="lazy" decoding="async"><span>${imageIndex + 1}</span></a>`).join("")}</div></details><div class="actions compact"><button class="btn primary" data-action="use-imported-post" data-imported-id="${post.id}">转成可编辑草稿</button><button class="btn" data-action="copy-imported-post" data-imported-id="${post.id}">复制原文</button><button class="btn" data-action="download-imported-images" data-imported-id="${post.id}">下载图片包</button><a class="btn" href="${esc(post.sourceUrl)}" target="_blank" rel="noopener noreferrer">原笔记</a></div></div></article>`;
+  const excerpt = post.body ? `${post.body.slice(0, 92)}${post.body.length > 92 ? "…" : ""}` : "这篇笔记没有单独正文，主要内容在图片与话题中。";
+  return `<article class="panel archive-card" data-action="view-imported-post" data-imported-id="${post.id}"><button class="archive-cover" type="button" data-action="view-imported-post" data-imported-id="${post.id}" aria-label="查看《${esc(post.title)}》详情"><img src="${esc(post.images[0])}" alt="《${esc(post.title)}》封面" width="1080" height="1440" loading="${index < 6 ? "eager" : "lazy"}" decoding="async"><span>${post.images.length} 张</span><i>点击查看</i></button><div class="archive-copy"><div class="archive-meta"><time datetime="${esc(post.date)}">${esc(formatArchiveDate(post.date))}${post.edited ? " · 曾编辑" : ""}</time><span>${esc(sceneData.contentTheme)}</span></div><h2><button type="button" data-action="view-imported-post" data-imported-id="${post.id}">${esc(post.title)}</button></h2><p class="archive-excerpt">${esc(excerpt)}</p><div class="archive-topics">${post.topics.slice(0, 4).map(topic => `<span>#${esc(topic)}</span>`).join("")}</div><div class="archive-card-actions"><button class="btn primary" data-action="view-imported-post" data-imported-id="${post.id}">查看详情</button><button class="btn" data-action="share-imported-post" data-imported-id="${post.id}">一键转发</button><button class="text-btn danger-text" data-action="request-delete-imported" data-imported-id="${post.id}">移除</button></div></div></article>`;
 }
 
 function importedPostsResultsView() {
-  const filtered = importedPosts.filter(post => matchesImportedPost(post, state.archiveQuery, state.archiveSceneId));
-  if (!filtered.length) return `<section class="panel empty-state compact-empty"><span>0</span><h2>没有匹配的历史图文</h2><p class="muted">换一个关键词或训练场景。筛选不会修改已导入素材。</p></section>`;
+  const active = activeImportedPosts();
+  const filtered = active.filter(post => matchesImportedPost(post, state.archiveQuery, state.archiveSceneId));
+  if (!filtered.length) return `<section class="panel empty-state compact-empty"><span>0</span><h2>${active.length ? "没有匹配的历史图文" : "内容库里的历史图文已全部移除"}</h2><p class="muted">${active.length ? "换一个关键词或训练场景。筛选不会修改已导入素材。" : "移除只影响当前浏览器，可以随时恢复。"}</p>${active.length ? "" : `<button class="btn primary" data-action="restore-deleted-imported">恢复已移除内容</button>`}</section>`;
   return `<div class="archive-grid">${filtered.map(importedPostCard).join("")}</div>`;
 }
 
 function importedPostsLibraryView() {
-  const filteredCount = importedPosts.filter(post => matchesImportedPost(post, state.archiveQuery, state.archiveSceneId)).length;
-  const imageCount = importedPosts.reduce((sum, post) => sum + post.images.length, 0);
-  return `<div role="tabpanel" aria-label="我的历史图文"><section class="section library-panel archive-summary"><div class="library-summary"><div><p class="eyebrow">本人账号历史图文 · 2026.07.09–08.01</p><h2>原图、正文和话题已经一起放进内容库</h2><p class="muted">每篇都能复制原文、下载全部图片，或转成绑定训练场景的可编辑草稿。来源链接不含分享 token。</p></div><div><strong>${importedPosts.length}</strong><span>篇笔记 · ${imageCount} 张图</span></div></div></section><section class="panel archive-filters section" aria-label="历史图文筛选"><div><label class="label" for="archive-query">搜索历史图文</label><input id="archive-query" class="field" data-archive-query value="${esc(state.archiveQuery)}" placeholder="标题、正文、话题或训练场景"></div><div><label class="label" for="archive-scene">训练场景</label><select id="archive-scene" class="field" data-archive-scene><option value="all">全部场景</option>${scenes.map(sceneData => `<option value="${sceneData.sceneId}" ${state.archiveSceneId === sceneData.sceneId ? "selected" : ""}>${esc(sceneData.contentTheme)}</option>`).join("")}</select></div><div class="filter-result"><strong data-archive-count>${filteredCount}</strong><span>篇匹配内容</span></div></section><section id="archive-results" class="section">${importedPostsResultsView()}</section><p class="field-help section">这批素材由账号所有者明确授权导入。站点没有读取账号 Cookie、密码或私有接口，也不会自动回写小红书。</p></div>`;
+  const active = activeImportedPosts();
+  const filteredCount = active.filter(post => matchesImportedPost(post, state.archiveQuery, state.archiveSceneId)).length;
+  const imageCount = active.reduce((sum, post) => sum + post.images.length, 0);
+  const deletedCount = importedPosts.length - active.length;
+  return `<div role="tabpanel" aria-label="我的历史图文"><section class="section library-panel archive-summary"><div class="library-summary"><div><p class="eyebrow">本人账号历史图文 · 2026.07.09–08.01</p><h2>点击卡片看详情，再决定编辑、转发或移除</h2><p class="muted">图片按原比例完整显示。手机点击“一键转发”会调起系统分享；不支持时自动复制原文和原笔记链接。</p></div><div><strong>${active.length}</strong><span>篇可用笔记 · ${imageCount} 张图</span>${deletedCount ? `<button class="text-btn" data-action="restore-deleted-imported">恢复已移除 ${deletedCount} 篇</button>` : ""}</div></div></section><section class="panel archive-filters section" aria-label="历史图文筛选"><div><label class="label" for="archive-query">搜索历史图文</label><input id="archive-query" class="field" data-archive-query value="${esc(state.archiveQuery)}" placeholder="标题、正文、话题或训练场景"></div><div><label class="label" for="archive-scene">训练场景</label><select id="archive-scene" class="field" data-archive-scene><option value="all">全部场景</option>${scenes.map(sceneData => `<option value="${sceneData.sceneId}" ${state.archiveSceneId === sceneData.sceneId ? "selected" : ""}>${esc(sceneData.contentTheme)}</option>`).join("")}</select></div><div class="filter-result"><strong data-archive-count>${filteredCount}</strong><span>篇匹配内容</span></div></section><section id="archive-results" class="section">${importedPostsResultsView()}</section><p class="field-help section">“移除”只保存在当前浏览器，可恢复；不会删除你的小红书原笔记。系统分享也不代表内容已经发布。</p></div>`;
+}
+
+function importedPostDetailView() {
+  const post = activeImportedPosts().find(item => item.id === state.archiveDetailId);
+  if (!post) return "";
+  const sceneData = scenes.find(item => item.sceneId === post.sceneId) || scenes[0];
+  const imageIndex = Math.min(Math.max(state.archiveImageIndex, 0), post.images.length - 1);
+  return `<div class="archive-dialog-backdrop" data-action="close-imported-detail"><section class="archive-dialog" role="dialog" aria-modal="true" aria-labelledby="archive-dialog-title" data-dialog-panel><button class="archive-dialog-close" type="button" data-action="close-imported-detail" aria-label="关闭详情">×</button><div class="archive-detail-media"><div class="archive-detail-main"><img src="${esc(post.images[imageIndex])}" alt="《${esc(post.title)}》第 ${imageIndex + 1} 张图片" width="1080" height="1440"><span>${imageIndex + 1} / ${post.images.length}</span></div>${post.images.length > 1 ? `<div class="archive-detail-thumbs" aria-label="选择图片">${post.images.map((image, index) => `<button type="button" class="${index === imageIndex ? "active" : ""}" data-action="select-imported-image" data-imported-id="${post.id}" data-image-index="${index}" aria-label="查看第 ${index + 1} 张图片" aria-pressed="${index === imageIndex}"><img src="${esc(image)}" alt="" loading="${index < 4 ? "eager" : "lazy"}" decoding="async"><span>${index + 1}</span></button>`).join("")}</div>` : ""}</div><div class="archive-detail-copy"><div class="archive-meta"><time datetime="${esc(post.date)}">${esc(formatArchiveDate(post.date))}${post.edited ? " · 曾编辑" : ""}</time><span>${esc(sceneData.contentTheme)}</span></div><h2 id="archive-dialog-title">${esc(post.title)}</h2><div class="archive-detail-body">${esc(post.body || "这篇笔记没有单独正文，主要内容在图片与话题中。")}</div><div class="archive-topics">${post.topics.map(topic => `<span>#${esc(topic)}</span>`).join("")}</div><div class="archive-detail-actions"><button class="btn primary" data-action="use-imported-post" data-imported-id="${post.id}">转成可编辑草稿</button><button class="btn share-btn" data-action="share-imported-post" data-imported-id="${post.id}">一键转发</button><button class="btn" data-action="copy-imported-post" data-imported-id="${post.id}">复制原文</button><button class="btn" data-action="download-imported-images" data-imported-id="${post.id}">下载图片包</button><a class="btn" href="${esc(post.sourceUrl)}" target="_blank" rel="noopener noreferrer">查看原笔记</a></div><p class="archive-share-note">一键转发会打开手机系统分享面板；是否选择小红书并发送，仍由你确认。</p><button class="text-btn danger-text archive-delete" data-action="request-delete-imported" data-imported-id="${post.id}">从当前内容库移除</button></div></section></div>`;
+}
+
+function importedPostDeleteConfirmView() {
+  const post = importedPosts.find(item => item.id === state.archiveDeleteTargetId);
+  if (!post) return "";
+  return `<div class="archive-dialog-backdrop confirm-backdrop" data-action="cancel-delete-imported"><section class="archive-confirm" role="alertdialog" aria-modal="true" aria-labelledby="archive-confirm-title" data-dialog-panel><span class="confirm-mark">!</span><h2 id="archive-confirm-title">移除这篇内容？</h2><p>《${esc(post.title)}》会从当前浏览器的内容库隐藏，但不会删除小红书原笔记，也可以稍后恢复。</p><div class="actions"><button class="btn" data-action="cancel-delete-imported">取消</button><button class="btn danger-btn" data-action="confirm-delete-imported" data-imported-id="${post.id}">确认移除</button></div></section></div>`;
 }
 
 function contentRecordsLibraryView(all, filteredCount) {
@@ -880,9 +941,10 @@ function contentRecordsLibraryView(all, filteredCount) {
 
 function historyView() {
   const all = records();
+  const activeArchiveCount = activeImportedPosts().length;
   const filteredCount = all.filter(content => matchesHistoryRecord(content, state.historyQuery, state.historySceneId, state.historyStatus)).length;
   const tabContent = state.libraryTab === "archive" ? importedPostsLibraryView() : state.libraryTab === "movements" ? movementLibraryView() : contentRecordsLibraryView(all, filteredCount);
-  return `<section class="section page-intro library-intro"><div class="section-head"><div><p class="eyebrow">内容与动作素材库</p><h1>历史图文、动作介绍和草稿，都放在这里。</h1></div><button class="btn primary" data-nav="workbench">新建内容</button></div><p class="muted">先复用你账号里的 34 篇历史图文，也可以从动作素材生成新内容；编辑后的草稿和版本继续保存在内容记录中。</p></section><div class="library-tabs" role="tablist" aria-label="素材库分类"><button role="tab" aria-selected="${state.libraryTab === "archive"}" class="${state.libraryTab === "archive" ? "active" : ""}" data-library-tab="archive"><span>我的历史图文</span><strong>${importedPosts.length}</strong></button><button role="tab" aria-selected="${state.libraryTab === "movements"}" class="${state.libraryTab === "movements" ? "active" : ""}" data-library-tab="movements"><span>动作素材</span><strong>${trainingVisuals.length}</strong></button><button role="tab" aria-selected="${state.libraryTab === "content"}" class="${state.libraryTab === "content" ? "active" : ""}" data-library-tab="content"><span>内容记录</span><strong>${all.length}</strong></button></div>${tabContent}`;
+  return `<section class="section page-intro library-intro"><div class="section-head"><div><p class="eyebrow">内容与动作素材库</p><h1>历史图文、动作介绍和草稿，都放在这里。</h1></div><button class="btn primary" data-nav="workbench">新建内容</button></div><p class="muted">先复用你账号里的历史图文，也可以从动作素材生成新内容；编辑后的草稿和版本继续保存在内容记录中。</p></section><div class="library-tabs" role="tablist" aria-label="素材库分类"><button role="tab" aria-selected="${state.libraryTab === "archive"}" class="${state.libraryTab === "archive" ? "active" : ""}" data-library-tab="archive"><span>我的历史图文</span><strong>${activeArchiveCount}</strong></button><button role="tab" aria-selected="${state.libraryTab === "movements"}" class="${state.libraryTab === "movements" ? "active" : ""}" data-library-tab="movements"><span>动作素材</span><strong>${trainingVisuals.length}</strong></button><button role="tab" aria-selected="${state.libraryTab === "content"}" class="${state.libraryTab === "content" ? "active" : ""}" data-library-tab="content"><span>内容记录</span><strong>${all.length}</strong></button></div>${tabContent}${importedPostDetailView()}${importedPostDeleteConfirmView()}`;
 }
 
 function xhsView() {
@@ -976,7 +1038,7 @@ function refreshHistoryResults() {
 function refreshImportedPostsResults() {
   const results = document.querySelector("#archive-results");
   if (results) results.innerHTML = importedPostsResultsView();
-  const count = importedPosts.filter(post => matchesImportedPost(post, state.archiveQuery, state.archiveSceneId)).length;
+  const count = activeImportedPosts().filter(post => matchesImportedPost(post, state.archiveQuery, state.archiveSceneId)).length;
   const countElement = document.querySelector("[data-archive-count]");
   if (countElement) countElement.textContent = String(count);
 }
@@ -1047,6 +1109,21 @@ async function copyText(text) {
     if (!copied) throw new Error("浏览器没有允许复制，请从发布包中的文案文件复制");
     return true;
   }
+}
+
+async function shareImportedPost(post) {
+  const sourceUrl = safeOwnedSourceUrl(post?.sourceUrl);
+  const topics = (post?.topics || []).slice(0, 6).map(topic => `#${topic}`).join(" ");
+  if (navigator.share && sourceUrl) {
+    try {
+      await navigator.share({ title: post.title, text: [post.title, topics].filter(Boolean).join("\n\n"), url: sourceUrl });
+      return "shared";
+    } catch (error) {
+      if (error?.name === "AbortError") return "cancelled";
+    }
+  }
+  await copyText(importedPostShareText(post));
+  return "copied";
 }
 
 function wrapText(context, text, maxWidth) {
@@ -1176,7 +1253,7 @@ async function runAction(button, task) {
 if (typeof document !== "undefined") {
   document.addEventListener("click", async event => {
     const nav = event.target.closest("[data-nav]");
-    if (nav) { state.view = nav.dataset.nav; history.replaceState(null, "", location.pathname); render(); scrollTo(0, 0); return; }
+    if (nav) { state.view = nav.dataset.nav; state.archiveDetailId = ""; state.archiveDeleteTargetId = ""; history.replaceState(null, "", location.pathname); render(); scrollTo(0, 0); return; }
     const libraryTab = event.target.closest("[data-library-tab]");
     if (libraryTab) {
       const requestedTab = libraryTab.dataset.libraryTab;
@@ -1251,8 +1328,70 @@ if (typeof document !== "undefined") {
     const actionButton = event.target.closest("[data-action]");
     const action = actionButton?.dataset.action;
     if (!action) return;
+    if (actionButton.classList.contains("archive-dialog-backdrop") && event.target !== actionButton) return;
     if (action === "enter-creator") { ensureDailyDraft(); state.view = "creator"; render(); scrollTo(0, 0); toast("今天的内容已经准备好"); return; }
     if (action === "enter-planner") { state.view = "planner"; render(); scrollTo(0, 0); return; }
+    if (action === "view-imported-post") {
+      const post = activeImportedPosts().find(item => item.id === actionButton.dataset.importedId);
+      if (!post) { toast("这篇内容已不在当前内容库"); return; }
+      state.archiveDetailId = post.id;
+      state.archiveImageIndex = 0;
+      render();
+      return;
+    }
+    if (action === "select-imported-image") {
+      const post = activeImportedPosts().find(item => item.id === actionButton.dataset.importedId);
+      if (!post) return;
+      state.archiveImageIndex = Math.min(Math.max(Number(actionButton.dataset.imageIndex) || 0, 0), post.images.length - 1);
+      render();
+      return;
+    }
+    if (action === "close-imported-detail") {
+      state.archiveDetailId = "";
+      state.archiveDeleteTargetId = "";
+      render();
+      return;
+    }
+    if (action === "request-delete-imported") {
+      const post = activeImportedPosts().find(item => item.id === actionButton.dataset.importedId);
+      if (!post) return;
+      state.archiveDeleteTargetId = post.id;
+      render();
+      return;
+    }
+    if (action === "cancel-delete-imported") {
+      state.archiveDeleteTargetId = "";
+      render();
+      return;
+    }
+    if (action === "confirm-delete-imported") {
+      const post = activeImportedPosts().find(item => item.id === actionButton.dataset.importedId);
+      if (!post) return;
+      state.deletedImportedPostIds = saveDeletedImportedPostIds([...state.deletedImportedPostIds, post.id]);
+      state.archiveDetailId = "";
+      state.archiveDeleteTargetId = "";
+      render();
+      toast(`《${post.title}》已从当前内容库移除`);
+      return;
+    }
+    if (action === "restore-deleted-imported") {
+      const restoredCount = state.deletedImportedPostIds.length;
+      state.deletedImportedPostIds = saveDeletedImportedPostIds([]);
+      render();
+      toast(restoredCount ? `已恢复 ${restoredCount} 篇内容` : "没有需要恢复的内容");
+      return;
+    }
+    if (action === "share-imported-post") {
+      const post = activeImportedPosts().find(item => item.id === actionButton.dataset.importedId);
+      if (!post) { toast("这篇内容已不在当前内容库"); return; }
+      await runAction(actionButton, async () => {
+        const result = await shareImportedPost(post);
+        if (result === "shared") toast("已交给系统分享，是否发送仍由你确认");
+        else if (result === "cancelled") toast("已取消转发，没有发送内容");
+        else toast("当前设备未提供系统分享，原文和链接已复制");
+      });
+      return;
+    }
     if (action === "use-imported-post") {
       const post = importedPosts.find(item => item.id === actionButton.dataset.importedId);
       if (!post) { toast("暂时没有找到这篇历史图文"); return; }
@@ -1393,9 +1532,16 @@ if (typeof document !== "undefined") {
     });
   });
 
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || (!state.archiveDetailId && !state.archiveDeleteTargetId)) return;
+    if (state.archiveDeleteTargetId) state.archiveDeleteTargetId = "";
+    else state.archiveDetailId = "";
+    render();
+  });
+
   render();
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { CARD_WIDTH, CARD_HEIGHT, BACKUP_APP, BACKUP_VERSION, scenes, plannerOptions, exercisePlans, trainingVisuals, importedPosts, trainingVisualsForScene, createContent, createContentFromVisual, createContentFromImportedPost, importedPostCopy, matchesImportedPost, normalizeContent, trainingEntryFor, safeTrainingEntry, safeOwnedSourceUrl, localDateKey, dailySceneFor, missionStage, recentMissionDays, safeOfferConfig, recommendScene, createTrainingPlan, scanRisks, fullCopy, publishChecklist, historyStatusGroup, matchesHistoryRecord, scenePerformance, createBackupBundle, parseBackupText, mergeContentRecords, moveItem, nextTrainingEvent, crc32, zipFiles, snapshotData, restoreVersion };
+  module.exports = { CARD_WIDTH, CARD_HEIGHT, BACKUP_APP, BACKUP_VERSION, scenes, plannerOptions, exercisePlans, trainingVisuals, importedPosts, trainingVisualsForScene, createContent, createContentFromVisual, createContentFromImportedPost, importedPostCopy, importedPostShareText, matchesImportedPost, normalizeDeletedImportedPostIds, activeImportedPosts, normalizeContent, trainingEntryFor, safeTrainingEntry, safeOwnedSourceUrl, localDateKey, dailySceneFor, missionStage, recentMissionDays, safeOfferConfig, recommendScene, createTrainingPlan, scanRisks, fullCopy, publishChecklist, historyStatusGroup, matchesHistoryRecord, scenePerformance, createBackupBundle, parseBackupText, mergeContentRecords, moveItem, nextTrainingEvent, crc32, zipFiles, snapshotData, restoreVersion };
 }

@@ -13,10 +13,10 @@ for (const file of files) {
   contents[file] = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
 }
 
-assert.match(contents["index.html"], /styles\.css\?v=8/);
+assert.match(contents["index.html"], /styles\.css\?v=9/);
 assert.match(contents["index.html"], /config\.js\?v=1/);
 assert.match(contents["index.html"], /library-data\.js\?v=1/);
-assert.match(contents["index.html"], /app\.js\?v=8/);
+assert.match(contents["index.html"], /app\.js\?v=9/);
 assert.match(contents["app.js"], /CARD_WIDTH = 1080/);
 assert.match(contents["app.js"], /CARD_HEIGHT = 1440/);
 assert.match(contents["app.js"], /当前网站未获权/);
@@ -27,6 +27,9 @@ assert.match(contents["app.js"], /动作图谱 · 原创示意/);
 assert.match(contents["app.js"], /历史图文、动作介绍和草稿，都放在这里/);
 assert.match(contents["app.js"], /围绕这个动作生成内容/);
 assert.match(contents["app.js"], /我的历史图文/);
+assert.match(contents["app.js"], /一键转发/);
+assert.match(contents["app.js"], /确认移除/);
+assert.match(contents["app.js"], /role=\"dialog\"/);
 assert.equal(importedPosts.length, 34);
 assert.equal(importedPosts.reduce((sum, post) => sum + post.images.length, 0), 67);
 for (const post of importedPosts) {

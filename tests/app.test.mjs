@@ -16,7 +16,10 @@ const {
   createContentFromVisual,
   createContentFromImportedPost,
   importedPostCopy,
+  importedPostShareText,
   matchesImportedPost,
+  normalizeDeletedImportedPostIds,
+  activeImportedPosts,
   normalizeContent,
   safeTrainingEntry,
   safeOwnedSourceUrl,
@@ -262,6 +265,24 @@ test("历史图文可复制原文、搜索并转成绑定原图的草稿", () =>
   assert.match(importedPostCopy(post), /#臀腿训练/);
   assert.equal(matchesImportedPost(post, "大腿前侧", "glutes-20-min-low-quads"), true);
   assert.equal(matchesImportedPost(post, "大腿前侧", "shoulders-low-trap-compensation"), false);
+});
+
+test("历史图文转发内容包含原文和无分享参数的公开链接", () => {
+  const post = importedPosts.find(item => item.id === "6a5cd25c000000000a03809f");
+  const shareText = importedPostShareText(post);
+  assert.match(shareText, /减少大腿前侧抢力/);
+  assert.match(shareText, /#臀腿训练/);
+  assert.match(shareText, new RegExp(`${post.sourceUrl}$`));
+  assert.doesNotMatch(shareText, /[?&](?:share_id|xsec_)/);
+});
+
+test("历史图文移除列表只保留有效 ID 且可以生成可恢复的可见列表", () => {
+  const removedId = importedPosts[0].id;
+  assert.deepEqual(normalizeDeletedImportedPostIds([removedId, removedId, "unknown"]), [removedId]);
+  const visible = activeImportedPosts([removedId]);
+  assert.equal(visible.length, importedPosts.length - 1);
+  assert.equal(visible.some(post => post.id === removedId), false);
+  assert.equal(activeImportedPosts([]).length, importedPosts.length);
 });
 
 test("历史来源链接只接受无参数的公开笔记地址", () => {
