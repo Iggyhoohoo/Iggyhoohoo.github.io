@@ -1,7 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
 import assert from "node:assert/strict";
 
-const files = ["index.html", "styles.css", "app.js"];
+const files = ["index.html", "styles.css", "config.js", "app.js"];
 const contents = {};
 
 for (const file of files) {
@@ -10,11 +10,15 @@ for (const file of files) {
   contents[file] = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
 }
 
-assert.match(contents["index.html"], /styles\.css\?v=4/);
-assert.match(contents["index.html"], /app\.js\?v=4/);
+assert.match(contents["index.html"], /styles\.css\?v=5/);
+assert.match(contents["index.html"], /config\.js\?v=1/);
+assert.match(contents["index.html"], /app\.js\?v=5/);
 assert.match(contents["app.js"], /CARD_WIDTH = 1080/);
 assert.match(contents["app.js"], /CARD_HEIGHT = 1440/);
-assert.match(contents["app.js"], /未配置小红书官方分享权限/);
+assert.match(contents["app.js"], /当前网站未获权/);
+assert.match(contents["app.js"], /每天只生成 1 个日更任务/);
+assert.match(contents["app.js"], /生成我的今日训练/);
+assert.match(contents["app.js"], /发布文案\.txt/);
 assert.doesNotMatch(Object.values(contents).join("\n"), /sk-(?:proj-)?[A-Za-z0-9_-]{20,}/);
 assert.doesNotMatch(Object.values(contents).join("\n"), /xiaohongshu.*(?:password|cookie)\s*[:=]/i);
 
