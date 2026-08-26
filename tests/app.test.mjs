@@ -10,11 +10,16 @@ const {
   BACKUP_VERSION,
   scenes,
   trainingVisuals,
+  importedPosts,
   trainingVisualsForScene,
   createContent,
   createContentFromVisual,
+  createContentFromImportedPost,
+  importedPostCopy,
+  matchesImportedPost,
   normalizeContent,
   safeTrainingEntry,
+  safeOwnedSourceUrl,
   localDateKey,
   dailySceneFor,
   missionStage,
@@ -229,6 +234,40 @@ test("动作素材可以生成聚焦单个动作的完整内容包", () => {
   assert.match(content.body, new RegExp(visual.alternative));
   assert.equal(new URL(content.trainingEntry).searchParams.get("scene_id"), visual.sceneIds[0]);
   assert.equal(scanRisks([content.body, ...content.cards.map(card => card.body)].join("\n")).length, 0);
+});
+
+test("本人账号历史图文按日期完整导入且只使用本地图片", () => {
+  assert.equal(importedPosts.length, 34);
+  assert.equal(importedPosts.reduce((sum, post) => sum + post.images.length, 0), 67);
+  assert.equal(importedPosts[0].date, "2026-08-01");
+  assert.equal(importedPosts.at(-1).date, "2026-07-09");
+  importedPosts.forEach(post => {
+    assert.match(post.id, /^[0-9a-f]{24}$/);
+    assert.match(post.sourceUrl, new RegExp(`^https://www\\.xiaohongshu\\.com/discovery/item/${post.id}$`));
+    assert.equal(new URL(post.sourceUrl).search, "");
+    assert.ok(post.images.length > 0);
+    post.images.forEach(image => assert.match(image, new RegExp(`^\\./assets/library/xhs/${post.id}/\\d{2}\\.webp$`)));
+  });
+});
+
+test("历史图文可复制原文、搜索并转成绑定原图的草稿", () => {
+  const post = importedPosts.find(item => item.id === "6a5cd25c000000000a03809f");
+  const content = createContentFromImportedPost(post, "https://example.test/");
+  assert.equal(content.selectedTitle, post.title);
+  assert.equal(content.body, post.body);
+  assert.deepEqual(content.sourceImages, post.images);
+  assert.equal(content.sourcePostId, post.id);
+  assert.equal(content.cards.length, 7);
+  assert.equal(new URL(content.trainingEntry).searchParams.get("scene_id"), post.sceneId);
+  assert.match(importedPostCopy(post), /#臀腿训练/);
+  assert.equal(matchesImportedPost(post, "大腿前侧", "glutes-20-min-low-quads"), true);
+  assert.equal(matchesImportedPost(post, "大腿前侧", "shoulders-low-trap-compensation"), false);
+});
+
+test("历史来源链接只接受无参数的公开笔记地址", () => {
+  const clean = safeOwnedSourceUrl("https://www.xiaohongshu.com/discovery/item/6a5cd25c000000000a03809f?share_id=temporary#fragment");
+  assert.equal(clean, "https://www.xiaohongshu.com/discovery/item/6a5cd25c000000000a03809f");
+  assert.equal(safeOwnedSourceUrl("https://example.test/discovery/item/6a5cd25c000000000a03809f"), "");
 });
 
 test("经期状态优先匹配可调整计划且不会进入公开链接", () => {
