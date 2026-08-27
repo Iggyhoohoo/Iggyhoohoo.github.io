@@ -13,10 +13,10 @@ for (const file of files) {
   contents[file] = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
 }
 
-assert.match(contents["index.html"], /styles\.css\?v=11/);
+assert.match(contents["index.html"], /styles\.css\?v=12/);
 assert.match(contents["index.html"], /config\.js\?v=1/);
 assert.match(contents["index.html"], /library-data\.js\?v=1/);
-assert.match(contents["index.html"], /app\.js\?v=11/);
+assert.match(contents["index.html"], /app\.js\?v=12/);
 assert.match(contents["app.js"], /CARD_WIDTH = 1080/);
 assert.match(contents["app.js"], /CARD_HEIGHT = 1440/);
 assert.match(contents["app.js"], /当前网站未获权/);
@@ -34,6 +34,9 @@ assert.match(contents["app.js"], /确认对应的训练场景/);
 assert.match(contents["app.js"], /8 类/);
 assert.match(contents["app.js"], /不会因为状态选项换成别的部位/);
 assert.match(contents["app.js"], /legs-balanced-strength/);
+assert.match(contents["app.js"], /20–30 分钟/);
+assert.match(contents["app.js"], /30–40 分钟/);
+assert.match(contents["app.js"], /50–60 分钟/);
 assert.match(contents["app.js"], /role=\"dialog\"/);
 assert.equal(importedPosts.length, 34);
 assert.equal(importedPosts.reduce((sum, post) => sum + post.images.length, 0), 67);

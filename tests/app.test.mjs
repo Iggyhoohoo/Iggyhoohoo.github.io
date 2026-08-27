@@ -9,6 +9,7 @@ const {
   BACKUP_APP,
   BACKUP_VERSION,
   scenes,
+  plannerOptions,
   trainingVisuals,
   importedPosts,
   trainingVisualsForScene,
@@ -207,7 +208,7 @@ test("日更任务状态区分生成、素材准备和人工发布", () => {
 });
 
 test("姐妹训练问答能匹配场景并生成动作与安全入口", () => {
-  const answers = { goal: "glutes", duration: "20", place: "gym", equipment: "dumbbell", condition: "normal" };
+  const answers = { goal: "glutes", duration: "20-30", place: "gym", equipment: "dumbbell", condition: "normal" };
   assert.equal(recommendScene(answers).sceneId, "glutes-20-min-low-quads");
   const plan = createTrainingPlan(answers, "plan-1", "https://example.test/");
   const entry = new URL(plan.trainingEntry);
@@ -215,7 +216,15 @@ test("姐妹训练问答能匹配场景并生成动作与安全入口", () => {
   assert.ok(plan.exercises.every(exercise => /臀/.test(exercise.focus)));
   assert.equal(entry.searchParams.get("source"), "public_planner");
   assert.equal(entry.searchParams.get("content_id"), "plan-1");
+  assert.equal(entry.searchParams.get("duration"), "20-30");
+  assert.equal(plan.durationLabel, "20–30 分钟");
   assert.equal(entry.searchParams.has("condition"), false);
+});
+
+test("训练时间使用三档实用区间，不再按零散分钟拆分", () => {
+  assert.deepEqual(plannerOptions.duration.map(([, label]) => label), ["20–30 分钟", "30–40 分钟", "50–60 分钟"]);
+  const counts = plannerOptions.duration.map(([duration]) => createTrainingPlan({ goal: "glutes", duration, place: "gym", equipment: "machines", condition: "normal" }, `plan-${duration}`, "https://example.test/").exercises.length);
+  assert.deepEqual(counts, [4, 5, 6]);
 });
 
 test("首页训练图谱包含原创素材、组次、替代动作和场景映射", () => {
@@ -313,7 +322,7 @@ test("历史来源链接只接受无参数的公开笔记地址", () => {
 });
 
 test("身体状态只调整强度，不覆盖主训练目标或进入公开链接", () => {
-  const answers = { goal: "full-body", duration: "30", place: "home", equipment: "none", condition: "period-normal" };
+  const answers = { goal: "full-body", duration: "30-40", place: "home", equipment: "none", condition: "period-normal" };
   const plan = createTrainingPlan(answers, "plan-sensitive", "https://example.test/");
   assert.equal(plan.sceneId, "full-body-balanced");
   assert.match(plan.reason, /不会因为状态选项换成别的部位/);
@@ -324,10 +333,11 @@ test("身体状态只调整强度，不覆盖主训练目标或进入公开链�
 });
 
 test("练臀加经期正常只减少组数，不会混入哑铃划船", () => {
-  const answers = { goal: "glutes", duration: "40", place: "gym", equipment: "machines", condition: "period-normal" };
+  const answers = { goal: "glutes", duration: "50-60", place: "gym", equipment: "machines", condition: "period-normal" };
   const plan = createTrainingPlan(answers, "plan-glutes-period", "https://example.test/");
   assert.equal(plan.sceneId, "glutes-20-min-low-quads");
   assert.equal(plan.exercises.length, 6);
+  assert.equal(plan.title, "50–60 分钟 · 臀部训练");
   assert.ok(plan.exercises.every(exercise => /臀/.test(exercise.focus)));
   assert.doesNotMatch(plan.exercises.map(exercise => exercise.name).join(" "), /划船|下拉|推胸/);
   assert.ok(plan.exercises.filter(exercise => /组/.test(exercise.prescription)).every(exercise => !/^3 组/.test(exercise.prescription)));
@@ -345,7 +355,7 @@ test("八类训练目标均映射到各自场景，分布不互相抢占", () =>
     return: "return-after-week-off"
   };
   const sceneIds = Object.entries(expected).map(([goal, sceneId]) => {
-    const plan = createTrainingPlan({ goal, duration: "30", place: "gym", equipment: "machines", condition: "normal" }, `plan-${goal}`, "https://example.test/");
+    const plan = createTrainingPlan({ goal, duration: "30-40", place: "gym", equipment: "machines", condition: "normal" }, `plan-${goal}`, "https://example.test/");
     assert.equal(plan.sceneId, sceneId);
     assert.equal(plan.exercises.length, 5);
     return plan.sceneId;

@@ -1191,6 +1191,7 @@ body.training-mode > footer { justify-content: center; }
   .dashboard-grid { grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr); }
   .choice-grid { grid-template-columns: repeat(2, 1fr); }
   .planner-question:first-child .choice-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .planner-duration .choice-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .planner-submit, .paid-next { flex-direction: row; align-items: center; justify-content: space-between; }
   .plan-result-grid { grid-template-columns: minmax(0, 1.2fr) minmax(300px, .8fr); }
   .plan-logic { grid-template-columns: repeat(3, minmax(0, 1fr)); }

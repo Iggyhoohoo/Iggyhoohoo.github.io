@@ -51,7 +51,7 @@ const plannerOptions = {
     ["full-body", "全身", "蹲、拉、推和核心"],
     ["return", "恢复", "停练后降低总量重启"]
   ],
-  duration: [["15", "15 分钟", "快速完成"], ["20", "20 分钟", "刚好一组主训练"], ["30", "30 分钟", "从热身到收尾"], ["40", "40 分钟", "更完整的安排"]],
+  duration: [["20-30", "20–30 分钟", "时间紧，也能完成重点"], ["30-40", "30–40 分钟", "常规训练，包含热身和主项"], ["50-60", "50–60 分钟", "更完整的训练和收尾"]],
   place: [["gym", "健身房", "可以使用公共器械"], ["home", "在家", "需要更少器械"]],
   equipment: [["none", "徒手", "不依赖器械"], ["dumbbell", "哑铃/弹力带", "轻器械可用"], ["machines", "固定器械", "健身房器械可用"]],
   condition: [["normal", "状态正常", "按正常余量安排"], ["low", "今天有点累", "减少动作和组数"], ["period-normal", "经期但状态正常", "按体感保留调整空间"]]
@@ -162,7 +162,7 @@ const trainingVisuals = [
     cue: "脚掌踩稳，顶端停 1 秒；不必为了抬得更高让腰部过度反弓。",
     alternative: "地面臀桥",
     sceneIds: ["glutes-20-min-low-quads"],
-    answers: { goal: "glutes", duration: "20", place: "gym", equipment: "machines", condition: "normal" }
+    answers: { goal: "glutes", duration: "20-30", place: "gym", equipment: "machines", condition: "normal" }
   },
   {
     id: "dumbbell-rdl",
@@ -178,7 +178,7 @@ const trainingVisuals = [
     cue: "膝盖微屈、髋部向后，哑铃贴近腿；只做到背部能保持稳定的位置。",
     alternative: "弹力带早安式",
     sceneIds: ["glutes-20-min-low-quads", "equipment-occupied"],
-    answers: { goal: "glutes", duration: "20", place: "gym", equipment: "dumbbell", condition: "normal" }
+    answers: { goal: "glutes", duration: "20-30", place: "gym", equipment: "dumbbell", condition: "normal" }
   },
   {
     id: "lateral-raise",
@@ -194,7 +194,7 @@ const trainingVisuals = [
     cue: "先减轻重量，肩膀放松，手臂抬到舒服的范围；不承诺完全没有代偿。",
     alternative: "单臂绳索侧平举",
     sceneIds: ["shoulders-low-trap-compensation"],
-    answers: { goal: "shoulders", duration: "30", place: "gym", equipment: "dumbbell", condition: "normal" }
+    answers: { goal: "shoulders", duration: "30-40", place: "gym", equipment: "dumbbell", condition: "normal" }
   }
 ];
 
@@ -226,7 +226,7 @@ let state = {
   importedPostSceneAssignments: importedPostSceneAssignments(),
   libraryTab: importedPosts.length ? "archive" : "movements",
   dailyContentId: null,
-  plannerAnswers: { goal: "beginner", duration: "20", place: "gym", equipment: "machines", condition: "normal" },
+  plannerAnswers: { goal: "beginner", duration: "30-40", place: "gym", equipment: "machines", condition: "normal" },
   plannerResult: null
 };
 
@@ -536,13 +536,24 @@ function safeOfferConfig(raw = globalThis.SHE_KAILIAN_CONFIG) {
 }
 
 function recommendScene(answers) {
-  const input = { goal: "beginner", duration: "20", place: "gym", equipment: "machines", condition: "normal", ...(answers || {}) };
+  const input = { goal: "beginner", duration: "30-40", place: "gym", equipment: "machines", condition: "normal", ...(answers || {}) };
   const sceneId = GOAL_SCENE_IDS[input.goal] || GOAL_SCENE_IDS.beginner;
   return scenes.find(sceneData => sceneData.sceneId === sceneId) || scenes[0];
 }
 
 function plannerOptionLabel(field, value) {
   return plannerOptions[field]?.find(([optionValue]) => optionValue === value)?.[1] || value;
+}
+
+function durationPlanDetails(value, fallbackMinutes = 35) {
+  const ranges = {
+    "20-30": { label: "20–30 分钟", minutes: 25 },
+    "30-40": { label: "30–40 分钟", minutes: 35 },
+    "50-60": { label: "50–60 分钟", minutes: 55 }
+  };
+  if (ranges[value]) return ranges[value];
+  const minutes = Number(value) || fallbackMinutes;
+  return { label: `${minutes} 分钟`, minutes };
 }
 
 function adjustedPrescription(prescription, condition) {
@@ -556,7 +567,7 @@ function adjustedPrescription(prescription, condition) {
 }
 
 function exerciseCountForDuration(duration, condition) {
-  const base = duration <= 15 ? 3 : duration <= 20 ? 4 : duration <= 30 ? 5 : 6;
+  const base = duration <= 25 ? 4 : duration <= 40 ? 5 : 6;
   return condition === "low" ? Math.max(3, base - 1) : base;
 }
 
@@ -577,9 +588,10 @@ function planExercisesFor(sceneId, answers, duration) {
 }
 
 function createTrainingPlan(answers, planId = uid(), baseHref) {
-  const normalizedAnswers = { goal: "beginner", duration: "20", place: "gym", equipment: "machines", condition: "normal", ...(answers || {}) };
+  const normalizedAnswers = { goal: "beginner", duration: "30-40", place: "gym", equipment: "machines", condition: "normal", ...(answers || {}) };
   const sceneData = recommendScene(normalizedAnswers);
-  const requestedDuration = Number(normalizedAnswers.duration) || sceneData.durationMinutes;
+  const durationDetails = durationPlanDetails(normalizedAnswers.duration, sceneData.durationMinutes);
+  const requestedDuration = durationDetails.minutes;
   const goalLabel = plannerOptionLabel("goal", normalizedAnswers.goal);
   const conditionNote = normalizedAnswers.condition === "low"
     ? "今天有点累：主目标不变，少做 1 个动作，并把工作组压到 1–2 组。"
@@ -590,16 +602,17 @@ function createTrainingPlan(answers, planId = uid(), baseHref) {
   const placeLabel = plannerOptionLabel("place", normalizedAnswers.place);
   const equipmentNote = `${placeLabel} · ${equipmentLabel}：不具备条件的动作已换成同目标替代动作。`;
   const exercises = planExercisesFor(sceneData.sceneId, normalizedAnswers, requestedDuration);
-  const entry = trainingEntryFor(sceneData, planId, baseHref, "public_planner", requestedDuration, PUBLIC_SCENE_ALIASES[sceneData.sceneId] || sceneData.sceneId);
+  const entry = trainingEntryFor(sceneData, planId, baseHref, "public_planner", normalizedAnswers.duration, PUBLIC_SCENE_ALIASES[sceneData.sceneId] || sceneData.sceneId);
   return {
     planId,
     sceneId: sceneData.sceneId,
-    title: `${requestedDuration} 分钟${goalLabel}训练`,
+    title: `${durationDetails.label} · ${goalLabel}训练`,
     focus: sceneData.trainingGoal,
     reason: `先锁定“${goalLabel}”作为主训练，再按时间、器械和状态调整；不会因为状态选项换成别的部位。`,
     conditionNote,
     equipmentNote,
     durationMinutes: requestedDuration,
+    durationLabel: durationDetails.label,
     answers: normalizedAnswers,
     exercises,
     trainingEntry: entry
@@ -909,7 +922,7 @@ function creatorView() {
 }
 
 function plannerOptionGroup(field, label) {
-  return `<fieldset class="planner-question"><legend>${esc(label)}</legend><div class="choice-grid">${plannerOptions[field].map(([value, title, description]) => `<button type="button" class="choice-card ${state.plannerAnswers[field] === value ? "selected" : ""}" data-plan-field="${field}" data-plan-value="${value}" aria-pressed="${state.plannerAnswers[field] === value}"><strong>${esc(title)}</strong><span>${esc(description)}</span></button>`).join("")}</div></fieldset>`;
+  return `<fieldset class="planner-question planner-${esc(field)}"><legend>${esc(label)}</legend><div class="choice-grid">${plannerOptions[field].map(([value, title, description]) => `<button type="button" class="choice-card ${state.plannerAnswers[field] === value ? "selected" : ""}" data-plan-field="${field}" data-plan-value="${value}" aria-pressed="${state.plannerAnswers[field] === value}"><strong>${esc(title)}</strong><span>${esc(description)}</span></button>`).join("")}</div></fieldset>`;
 }
 
 function planResultView(result) {
@@ -917,7 +930,7 @@ function planResultView(result) {
   const sceneData = scenes.find(item => item.sceneId === result.sceneId) || scenes[0];
   const visualItems = trainingVisualsForScene(result.sceneId);
   const visualRail = visualItems.length ? `<div class="plan-visual-rail" aria-label="匹配动作示意">${visualItems.map(item => `<article><img src="${esc(item.image)}" alt="${esc(item.alt)}" width="1086" height="1448" loading="lazy" decoding="async"><div><span>${esc(item.tag)}</span><strong>${esc(item.name)}</strong><small>${esc(item.prescription)} · 替代：${esc(item.alternative)}</small></div></article>`).join("")}</div>` : "";
-  return `<section class="section plan-result" id="plan-result"><div class="section-head"><div><p class="eyebrow">今天适合这样练</p><h2>${esc(result.title)}</h2><p class="muted">${esc(result.reason)}</p></div><span class="badge">约 ${result.durationMinutes} 分钟</span></div><div class="plan-logic" aria-label="计划匹配说明"><div><small>主训练目标</small><strong>${esc(result.focus)}</strong></div><div><small>状态怎么影响计划</small><strong>${esc(result.conditionNote)}</strong></div><div><small>器械怎么适配</small><strong>${esc(result.equipmentNote)}</strong></div></div>${visualRail}<div class="plan-result-grid"><div class="panel exercise-panel"><ol class="exercise-list">${result.exercises.map((exercise, index) => `<li><span>${String(index + 1).padStart(2, "0")}</span><div><em class="exercise-focus">${esc(exercise.focus)}</em><strong>${esc(exercise.name)}</strong><b>${esc(exercise.prescription)}</b><p>${esc(exercise.cue)}</p><small>${exercise.usedAlternative ? "当前已替换；原动作" : "没有条件时可换"}：${esc(exercise.alternative)}</small></div></li>`).join("")}</ol><div class="notice subtle"><strong>按今天的体感调整</strong><p>训练建议不是医疗诊断。出现明显疼痛、眩晕或异常不适时停止，并按需寻求专业帮助。</p></div><div class="actions"><a class="btn primary" href="${esc(result.trainingEntry)}">免费开始今天训练</a><button class="btn" data-action="reset-plan">重新选择</button></div></div><aside class="panel paid-offer"><span class="badge">连续训练</span><h3>${esc(offer.name)}</h3><p>${esc(offer.summary)}</p><div class="offer-price">${esc(offer.price)}</div><ul><li>根据时间和器械安排每天任务</li><li>每次训练都有替代动作</li><li>先完成免费体验，再决定是否加入</li></ul>${offer.checkoutUrl ? `<a class="btn primary wide" href="${esc(offer.checkoutUrl)}" target="_blank" rel="noopener noreferrer">查看并加入计划</a>` : `<button class="btn primary wide" disabled>正式收款入口待配置</button>`}<p class="field-help">${offer.checkoutUrl ? "支付和交付以正式商品页说明为准。" : "当前不收款，也不会显示假订单或假支付成功。"}</p></aside></div><div class="context-strip"><span>匹配场景：<strong>${esc(sceneData.contentTheme)}</strong></span><span>来源：姐妹自选训练</span><span>数据：当前浏览器本机体验</span></div></section>`;
+  return `<section class="section plan-result" id="plan-result"><div class="section-head"><div><p class="eyebrow">今天适合这样练</p><h2>${esc(result.title)}</h2><p class="muted">${esc(result.reason)}</p></div><span class="badge">约 ${esc(result.durationLabel || `${result.durationMinutes} 分钟`)}</span></div><div class="plan-logic" aria-label="计划匹配说明"><div><small>主训练目标</small><strong>${esc(result.focus)}</strong></div><div><small>状态怎么影响计划</small><strong>${esc(result.conditionNote)}</strong></div><div><small>器械怎么适配</small><strong>${esc(result.equipmentNote)}</strong></div></div>${visualRail}<div class="plan-result-grid"><div class="panel exercise-panel"><ol class="exercise-list">${result.exercises.map((exercise, index) => `<li><span>${String(index + 1).padStart(2, "0")}</span><div><em class="exercise-focus">${esc(exercise.focus)}</em><strong>${esc(exercise.name)}</strong><b>${esc(exercise.prescription)}</b><p>${esc(exercise.cue)}</p><small>${exercise.usedAlternative ? "当前已替换；原动作" : "没有条件时可换"}：${esc(exercise.alternative)}</small></div></li>`).join("")}</ol><div class="notice subtle"><strong>按今天的体感调整</strong><p>训练建议不是医疗诊断。出现明显疼痛、眩晕或异常不适时停止，并按需寻求专业帮助。</p></div><div class="actions"><a class="btn primary" href="${esc(result.trainingEntry)}">免费开始今天训练</a><button class="btn" data-action="reset-plan">重新选择</button></div></div><aside class="panel paid-offer"><span class="badge">连续训练</span><h3>${esc(offer.name)}</h3><p>${esc(offer.summary)}</p><div class="offer-price">${esc(offer.price)}</div><ul><li>根据时间和器械安排每天任务</li><li>每次训练都有替代动作</li><li>先完成免费体验，再决定是否加入</li></ul>${offer.checkoutUrl ? `<a class="btn primary wide" href="${esc(offer.checkoutUrl)}" target="_blank" rel="noopener noreferrer">查看并加入计划</a>` : `<button class="btn primary wide" disabled>正式收款入口待配置</button>`}<p class="field-help">${offer.checkoutUrl ? "支付和交付以正式商品页说明为准。" : "当前不收款，也不会显示假订单或假支付成功。"}</p></aside></div><div class="context-strip"><span>匹配场景：<strong>${esc(sceneData.contentTheme)}</strong></span><span>来源：姐妹自选训练</span><span>数据：当前浏览器本机体验</span></div></section>`;
 }
 
 function plannerView() {
@@ -1104,10 +1117,12 @@ function renderTraining() {
     upsert(content);
   }
   const events = getSessionEvents(contentId);
-  const requestedDuration = Number(query.get("duration")) || sceneData?.durationMinutes || 20;
+  const durationValue = query.get("duration") || String(sceneData?.durationMinutes || 30);
+  const durationDetails = durationPlanDetails(durationValue, sceneData?.durationMinutes || 30);
+  const requestedDuration = durationDetails.minutes;
   const planExercises = planExercisesFor(sceneId, { place: "gym", equipment: "machines", condition: "normal" }, requestedDuration);
   const offer = safeOfferConfig();
-  document.querySelector("#app").innerHTML = `<section class="panel landing"><div class="landing-head"><span class="badge dark">她开练 · 今日训练</span><h1>${esc(sceneData?.contentTheme || "训练场景已带入")}</h1><p>${isPublicPlanner ? "这是刚刚根据你的选择生成的训练。" : "这个入口继承了笔记对应的训练场景。"} 数据只在当前浏览器记录，不是小红书官方数据。</p></div><div class="landing-body">${!content && !isPublicPlanner ? `<div class="notice"><strong>当前设备没有找到原草稿</strong><p>链接参数仍可用于体验，但这台设备不会产生可回查的内容归因记录。</p></div>` : ""}<div class="offer"><span class="badge">${esc(content?.priceLabel || "免费体验")}</span><h2>${esc(content?.offerTitle || "今天的训练清单已经准备好")}</h2><p class="muted">${esc(content?.offerSummary || `约 ${requestedDuration} 分钟，先按自己的状态完成，不用追求一次做到满分。`)}</p><button class="btn primary" data-training="offer" ${events.offer ? "disabled" : ""}>${events.offer ? "本次已领取" : esc(content?.ctaLabel || "领取并开始")}</button><p class="field-help">当前入口不收款，点击不代表收入。</p></div><div class="training-steps"><div class="${events.offer ? "done" : "active"}"><span>1</span><strong>领取清单</strong></div><div class="${events.start ? "done" : events.offer ? "active" : ""}"><span>2</span><strong>开始训练</strong></div><div class="${events.complete ? "done" : events.start ? "active" : ""}"><span>3</span><strong>完成训练</strong></div></div><section class="training-plan"><div class="section-head"><div><p class="eyebrow">动作安排</p><h2>照着顺序完成</h2></div><span class="badge">${requestedDuration} 分钟</span></div><ol class="exercise-list">${planExercises.map((exercise, index) => `<li><span>${String(index + 1).padStart(2, "0")}</span><div><em class="exercise-focus">${esc(exercise.focus)}</em><strong>${esc(exercise.name)}</strong><b>${esc(exercise.prescription)}</b><p>${esc(exercise.cue)}</p><small>替代：${esc(exercise.alternative)}</small></div></li>`).join("")}</ol></section><div class="actions"><button class="btn primary" data-training="start" ${events.start ? "disabled" : ""}>${events.start ? "本次已开始" : "开始今天训练"}</button><button class="btn" data-training="complete" ${events.complete ? "disabled" : ""}>${events.complete ? "本次已完成" : "完成训练"}</button><a class="btn" href="./">返回首页</a></div><p id="training-status" class="training-status" role="status">${esc(state.trainingMessage)}</p><div class="paid-next"><div><span class="badge">下一步</span><h2>${esc(offer.name)}</h2><p>${esc(offer.summary)}</p></div>${offer.checkoutUrl ? `<a class="btn primary" href="${esc(offer.checkoutUrl)}" target="_blank" rel="noopener noreferrer">${esc(offer.price)} · 查看计划</a>` : `<button class="btn" disabled>付费入口待配置</button>`}</div><details class="technical-details"><summary>查看入口参数</summary><dl class="conditions">${[["scene_id", routeSceneId], ["content_id", contentId], ["source", source], ["duration", `${requestedDuration} 分钟`], ["goal", query.get("goal") || ""]].map(([key, value]) => `<div><dt>${key}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl></details></div></section>`;
+  document.querySelector("#app").innerHTML = `<section class="panel landing"><div class="landing-head"><span class="badge dark">她开练 · 今日训练</span><h1>${esc(sceneData?.contentTheme || "训练场景已带入")}</h1><p>${isPublicPlanner ? "这是刚刚根据你的选择生成的训练。" : "这个入口继承了笔记对应的训练场景。"} 数据只在当前浏览器记录，不是小红书官方数据。</p></div><div class="landing-body">${!content && !isPublicPlanner ? `<div class="notice"><strong>当前设备没有找到原草稿</strong><p>链接参数仍可用于体验，但这台设备不会产生可回查的内容归因记录。</p></div>` : ""}<div class="offer"><span class="badge">${esc(content?.priceLabel || "免费体验")}</span><h2>${esc(content?.offerTitle || "今天的训练清单已经准备好")}</h2><p class="muted">${esc(content?.offerSummary || `约 ${durationDetails.label}，先按自己的状态完成，不用追求一次做到满分。`)}</p><button class="btn primary" data-training="offer" ${events.offer ? "disabled" : ""}>${events.offer ? "本次已领取" : esc(content?.ctaLabel || "领取并开始")}</button><p class="field-help">当前入口不收款，点击不代表收入。</p></div><div class="training-steps"><div class="${events.offer ? "done" : "active"}"><span>1</span><strong>领取清单</strong></div><div class="${events.start ? "done" : events.offer ? "active" : ""}"><span>2</span><strong>开始训练</strong></div><div class="${events.complete ? "done" : events.start ? "active" : ""}"><span>3</span><strong>完成训练</strong></div></div><section class="training-plan"><div class="section-head"><div><p class="eyebrow">动作安排</p><h2>照着顺序完成</h2></div><span class="badge">${esc(durationDetails.label)}</span></div><ol class="exercise-list">${planExercises.map((exercise, index) => `<li><span>${String(index + 1).padStart(2, "0")}</span><div><em class="exercise-focus">${esc(exercise.focus)}</em><strong>${esc(exercise.name)}</strong><b>${esc(exercise.prescription)}</b><p>${esc(exercise.cue)}</p><small>替代：${esc(exercise.alternative)}</small></div></li>`).join("")}</ol></section><div class="actions"><button class="btn primary" data-training="start" ${events.start ? "disabled" : ""}>${events.start ? "本次已开始" : "开始今天训练"}</button><button class="btn" data-training="complete" ${events.complete ? "disabled" : ""}>${events.complete ? "本次已完成" : "完成训练"}</button><a class="btn" href="./">返回首页</a></div><p id="training-status" class="training-status" role="status">${esc(state.trainingMessage)}</p><div class="paid-next"><div><span class="badge">下一步</span><h2>${esc(offer.name)}</h2><p>${esc(offer.summary)}</p></div>${offer.checkoutUrl ? `<a class="btn primary" href="${esc(offer.checkoutUrl)}" target="_blank" rel="noopener noreferrer">${esc(offer.price)} · 查看计划</a>` : `<button class="btn" disabled>付费入口待配置</button>`}</div><details class="technical-details"><summary>查看入口参数</summary><dl class="conditions">${[["scene_id", routeSceneId], ["content_id", contentId], ["source", source], ["duration", durationDetails.label], ["goal", query.get("goal") || ""]].map(([key, value]) => `<div><dt>${key}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl></details></div></section>`;
 }
 
 function updateSaveStatus(message) {
