@@ -11,6 +11,7 @@ const {
   scenes,
   plannerOptions,
   exercisePlans,
+  trainingDayFormulas,
   trainingVisuals,
   importedPosts,
   trainingVisualsForScene,
@@ -230,37 +231,67 @@ test("训练时间使用三档实用区间，不再按零散分钟拆分", () =>
   assert.deepEqual(counts, [4, 5, 6]);
 });
 
-test("完整动作库覆盖训练计划中的每个动作，并绑定原创图片和场景", () => {
-  const plannedNames = new Set(Object.values(exercisePlans).flat().map(([name]) => name));
-  assert.equal(trainingVisuals.length, 41);
-  assert.equal(trainingVisuals.length, plannedNames.size);
-  assert.deepEqual(new Set(trainingVisuals.map(item => item.name)), plannedNames);
+test("强化动作库包含 54 个唯一动作，并只绑定逐张核对的新图片", () => {
+  assert.equal(trainingVisuals.length, 54);
+  assert.equal(new Set(trainingVisuals.map(item => item.name)).size, trainingVisuals.length);
   trainingVisuals.forEach(item => {
-    assert.match(item.image, /^\.\/assets\/training\/atlases\/.+\.png$/);
+    assert.match(item.image, /^\.\/assets\/training\/verified\/.+\.png$/);
+    assert.doesNotMatch(item.image, /\/atlases\//);
     assert.ok(Number.isInteger(item.index));
     assert.ok(item.index >= 0 && item.index < item.columns * item.rows);
     assert.ok(item.intro.length >= 20);
-    assert.match(item.prescription, /组|分钟/);
+    assert.match(item.prescription, /组/);
+    assert.ok(["肩部", "背部", "臀腿"].includes(item.group));
+    assert.ok(item.pattern.length > 0);
     assert.ok(item.alternative.length > 0);
     assert.ok(item.answers.goal);
     assert.ok(item.sceneIds.length > 0);
   });
-  assert.deepEqual(trainingVisualsForScene("glutes-20-min-low-quads").map(item => item.name), exercisePlans["glutes-20-min-low-quads"].map(([name]) => name));
-  assert.deepEqual(trainingVisualsForScene("first-gym-visit").map(item => item.name), exercisePlans["first-gym-visit"].map(([name]) => name));
-  Object.entries(exercisePlans).forEach(([sceneId, plan]) => assert.deepEqual(trainingVisualsForScene(sceneId).map(item => item.name), plan.map(([name]) => name)));
-  assert.ok(trainingVisualsForScene("glutes-20-min-low-quads").every(item => !/划船|下拉|推胸/.test(item.name)));
+  for (const sceneId of ["shoulder-strength-day", "back-width-day", "glutes-legs-a-strength", "glutes-legs-b-strength"]) {
+    assert.deepEqual(trainingVisualsForScene(sceneId).map(item => item.name), exercisePlans[sceneId].map(([name]) => name));
+  }
+  const bulgarian = trainingVisuals.find(item => item.name === "保加利亚分腿蹲");
+  const singleLegRdl = trainingVisuals.find(item => item.name === "单腿罗马尼亚硬拉");
+  assert.match(bulgarian.pattern, /单腿膝髋/);
+  assert.match(bulgarian.cue, /向下蹲.*前膝明显弯曲/);
+  assert.match(singleLegRdl.pattern, /单腿髋铰链/);
+  assert.match(singleLegRdl.cue, /向后推.*小腿基本稳定/);
 });
 
 test("动作库支持关键词分类筛选并生成完整发布文案", () => {
-  const hipThrust = trainingVisuals.find(item => item.name === "臀推");
+  const hipThrust = trainingVisuals.find(item => item.name === "杠铃臀推");
   assert.equal(matchesMovement(hipThrust, "臀", "臀腿"), true);
   assert.equal(matchesMovement(hipThrust, "划船", "all"), false);
   assert.equal(matchesMovement(hipThrust, "", "背部"), false);
+  assert.equal(matchesMovement(hipThrust, "", "all", "glutes-a"), true);
+  assert.equal(matchesMovement(hipThrust, "", "all", "shoulder-day"), false);
   const copy = movementPublishCopy(hipThrust);
-  assert.match(copy, /臀推动作要点/);
+  assert.match(copy, /杠铃臀推动作要点/);
   assert.match(copy, /建议组次/);
   assert.match(copy, /替代/);
   assert.match(copy, /#动作讲解/);
+});
+
+test("四套强化训练日严格按用户给定的动作公式生成", () => {
+  assert.equal(trainingDayFormulas.length, 4);
+  assert.deepEqual(trainingDayFormulas.map(item => item.id), ["shoulder-day", "back-day", "glutes-a", "glutes-b"]);
+  assert.match(trainingDayFormulas[0].formula, /中束主动作 1 个×4组.*推举 1 个×2组/);
+  assert.match(trainingDayFormulas[1].formula, /纵向拉 1 个×4组.*水平拉 1 个×4组.*背阔辅助 1 个×2组/);
+  assert.match(trainingDayFormulas[2].formula, /重臀推 1 个.*单腿膝髋动作 1 个.*腿弯举.*髋外展.*髋内收/);
+  assert.match(trainingDayFormulas[3].formula, /中等臀推 1 个.*深蹲 1 个.*单腿髋铰链 1 个.*腿弯举.*髋外展.*髋内收/);
+  const knownNames = new Set(trainingVisuals.map(item => item.name));
+  trainingDayFormulas.forEach(formula => formula.slots.forEach(slot => {
+    assert.ok(slot.options.includes(slot.defaultName));
+    assert.ok(slot.options.every(name => knownNames.has(name)), `${formula.title} 的可选动作都必须有已核对素材`);
+  }));
+});
+
+test("强化训练日使用健身房全器械时不会把哑铃动作错误替换掉", () => {
+  const shoulder = createTrainingPlan({ goal: "shoulder-day", duration: "50-60", place: "gym", equipment: "machines", condition: "normal" }, "plan-shoulder", "https://example.test/");
+  assert.deepEqual(shoulder.exercises.map(item => item.name), exercisePlans["shoulder-strength-day"].map(([name]) => name));
+  const glutesA = createTrainingPlan({ goal: "glutes-a", duration: "50-60", place: "gym", equipment: "machines", condition: "normal" }, "plan-glutes-a", "https://example.test/");
+  assert.deepEqual(glutesA.exercises.map(item => item.name), exercisePlans["glutes-legs-a-strength"].map(([name]) => name));
+  assert.doesNotMatch(glutesA.exercises.map(item => item.name).join(" "), /划船|下拉|推肩/);
 });
 
 test("动作素材可以生成聚焦单个动作的完整内容包", () => {
@@ -366,7 +397,7 @@ test("练臀加经期正常只减少组数，不会混入哑铃划船", () => {
   assert.ok(plan.exercises.filter(exercise => /组/.test(exercise.prescription)).every(exercise => !/^3 组/.test(exercise.prescription)));
 });
 
-test("八类训练目标均映射到各自场景，分布不互相抢占", () => {
+test("十二类训练目标均映射到各自场景，分布不互相抢占", () => {
   const expected = {
     beginner: "first-gym-visit",
     glutes: "glutes-20-min-low-quads",
@@ -375,15 +406,19 @@ test("八类训练目标均映射到各自场景，分布不互相抢占", () =>
     shoulders: "shoulders-low-trap-compensation",
     "chest-arms": "chest-arms-foundation",
     "full-body": "full-body-balanced",
-    return: "return-after-week-off"
+    return: "return-after-week-off",
+    "shoulder-day": "shoulder-strength-day",
+    "back-day": "back-width-day",
+    "glutes-a": "glutes-legs-a-strength",
+    "glutes-b": "glutes-legs-b-strength"
   };
   const sceneIds = Object.entries(expected).map(([goal, sceneId]) => {
-    const plan = createTrainingPlan({ goal, duration: "30-40", place: "gym", equipment: "machines", condition: "normal" }, `plan-${goal}`, "https://example.test/");
+    const plan = createTrainingPlan({ goal, duration: "50-60", place: "gym", equipment: "machines", condition: "normal" }, `plan-${goal}`, "https://example.test/");
     assert.equal(plan.sceneId, sceneId);
-    assert.equal(plan.exercises.length, 5);
+    assert.ok(plan.exercises.length >= 3 && plan.exercises.length <= 6);
     return plan.sceneId;
   });
-  assert.equal(new Set(sceneIds).size, 8);
+  assert.equal(new Set(sceneIds).size, 12);
 });
 
 test("付费承接配置只接受安全的公开链接", () => {

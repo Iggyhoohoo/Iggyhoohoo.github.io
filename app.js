@@ -24,8 +24,12 @@ const scenes = [
   scene("legs-balanced-strength", "腿部均衡力量", "兼顾大腿前侧、后侧与小腿的腿部训练", 35, "健身房或家中", ["固定器械", "哑铃", "自重"], "状态正常，想完整练腿", ["同一关节模式不重复堆量", "保留 2 次余量"], ["练腿不只做深蹲，这样安排更均衡", "一套兼顾前后侧的腿部训练", "今天练腿，动作顺序可以这样排"]),
   scene("back-posture-strength", "背部基础力量", "完成下拉与水平拉为主的背部训练", 35, "健身房或家中", ["高位下拉", "绳索", "哑铃"], "想练背并保持动作稳定", ["肩膀不过度上提", "拉到可控范围"], ["背部训练先分清向下拉和向后拉", "想把背练得更稳，先排好这 5 个动作", "今天练背，不用每个动作都做到力竭"]),
   scene("shoulders-low-trap-compensation", "练肩但不想斜方肌过度代偿", "用可控重量完成侧平举与推举练习", 30, "健身房力量区", ["哑铃", "绳索"], "容易耸肩，想把动作做得更稳", ["不承诺完全无代偿", "先降重量再调整"], ["练肩总耸肩？先别急着加重量", "肩部训练想更稳，可以先看这 3 点", "今天练肩，先给动作留一点余量"]),
+  scene("shoulder-strength-day", "肩部强化日", "以中束、后束、肩胛控制和肩袖稳定为主，保留少量推举", 55, "器械齐全的健身房", ["哑铃", "绳索", "长凳"], "状态正常，想完整练肩", ["限制前束和上斜方过度抢力", "中束主项优先"], ["肩日不是一直推，这 5 个位置要排清楚", "中束后束肩袖，一次肩日这样组合", "肩部强化日：主项、测试和稳定动作怎么排"]),
   scene("chest-arms-foundation", "胸臂基础训练", "用推举、屈伸和弯举完成胸臂训练", 35, "健身房或家中", ["推胸器械", "哑铃", "绳索"], "想练胸和手臂，保持动作可控", ["肩前侧不硬顶", "手腕保持中立"], ["胸臂训练不用塞满动作", "女生胸臂日可以这样排", "推、伸、弯举，一次练清胸和手臂"]),
   scene("full-body-balanced", "全身均衡训练", "用蹲、拉、推和核心完成全身训练", 35, "健身房或家中", ["固定器械", "哑铃", "自重"], "想让全身都活动到", ["覆盖主要动作模式", "不过度堆叠单一部位"], ["一套覆盖蹲拉推的全身训练", "不知道练哪里时，用这份全身清单", "全身训练不用每个部位都堆动作"]),
+  scene("back-width-day", "背部展开强化日", "用纵向拉、水平拉和背阔辅助训练背阔展开与肩胛控制", 55, "器械齐全的健身房", ["高位下拉", "绳索", "哑铃"], "状态正常，想完整练背", ["不以堆背部厚度为目标", "肩膀不过度上提"], ["背日只抓 3 类动作，顺序更清楚", "纵向拉、水平拉、背阔辅助这样组合", "背部展开强化日：10 组怎么排"]),
+  scene("glutes-legs-a-strength", "臀腿 A｜重臀推与单腿膝髋", "重臀推、保加利亚分腿蹲、腿弯举、髋外展和髋内收", 55, "器械齐全的健身房", ["臀推凳", "哑铃", "腿弯举机", "髋外展/内收机"], "状态正常，适合较重主项", ["单腿动作以向下蹲为主", "控制大腿前侧容量但不完全回避"], ["臀腿 A：重臀推后为什么接保加利亚", "单腿膝髋动作别再做成单腿硬拉", "臀腿 A 的 5 个动作公式"]),
+  scene("glutes-legs-b-strength", "臀腿 B｜深蹲与单腿髋铰链", "中等臀推、深蹲、单腿罗马尼亚硬拉、腿弯举、髋外展和髋内收", 55, "器械齐全的健身房", ["臀推凳", "史密斯机", "哑铃", "髋外展/内收机"], "状态正常，想兼顾臀腿整体", ["单腿髋铰链以髋向后推为主", "小腿保持相对稳定"], ["臀腿 B：深蹲和单腿髋铰链怎么排", "单腿硬拉不是单腿蹲，先看小腿和髋", "臀腿 B 的 6 个动作公式"]),
   scene("equipment-occupied", "健身房器械被占", "用同类动作替换完成当天训练", 40, "高峰期健身房", ["哑铃", "弹力带", "空地"], "计划内器械正在被使用", ["不等待单一器械", "保留训练目标"], ["器械被占，不用站在旁边等", "高峰期健身房的替换动作清单", "计划被打乱时，我会先守住训练目标"]),
   scene("period-normal-day", "经期但当天状态正常", "按正常状态完成可调整的全身训练", 30, "健身房或家中", ["哑铃", "自重"], "经期当天精神和体感正常", ["根据当天感受调整", "不包装成医疗建议"], ["经期状态正常，训练可以这样留余量", "今天不是必须躺平，也不用硬撑", "经期训练，我只看当天这几个信号"]),
   scene("return-after-week-off", "休息一周后恢复训练", "用较低总量重新建立训练节奏", 35, "健身房", ["固定器械", "哑铃"], "休息一周，身体无明显异常", ["降低总量", "不追补缺席训练"], ["休息一周后，第一练别急着补课", "恢复训练先做减法", "停练一周，我会把第一天这样排"])
@@ -49,7 +53,11 @@ const plannerOptions = {
     ["shoulders", "肩部", "侧平举、推举和后束"],
     ["chest-arms", "胸臂", "推举、三头和二头"],
     ["full-body", "全身", "蹲、拉、推和核心"],
-    ["return", "恢复", "停练后降低总量重启"]
+    ["return", "恢复", "停练后降低总量重启"],
+    ["shoulder-day", "肩部强化", "中束、后束、肩胛和肩袖"],
+    ["back-day", "背部展开", "纵向拉、水平拉和背阔辅助"],
+    ["glutes-a", "臀腿 A", "重臀推＋单腿膝髋"],
+    ["glutes-b", "臀腿 B", "中等臀推＋单腿髋铰链"]
   ],
   duration: [["20-30", "20–30 分钟", "时间紧，也能完成重点"], ["30-40", "30–40 分钟", "常规训练，包含热身和主项"], ["50-60", "50–60 分钟", "更完整的训练和收尾"]],
   place: [["gym", "健身房", "可以使用公共器械"], ["home", "在家", "需要更少器械"]],
@@ -65,7 +73,11 @@ const GOAL_SCENE_IDS = {
   shoulders: "shoulders-low-trap-compensation",
   "chest-arms": "chest-arms-foundation",
   "full-body": "full-body-balanced",
-  return: "return-after-week-off"
+  return: "return-after-week-off",
+  "shoulder-day": "shoulder-strength-day",
+  "back-day": "back-width-day",
+  "glutes-a": "glutes-legs-a-strength",
+  "glutes-b": "glutes-legs-b-strength"
 };
 
 const exercisePlans = {
@@ -144,42 +156,65 @@ const exercisePlans = {
     ["坐姿推胸", "2 组 × 10 次", "总量先减，不补缺席训练", "斜板俯卧撑", "上肢推", "machines"],
     ["臀桥", "2 组 × 10 次", "用熟悉幅度完成，不追求力竭", "地面臀桥", "髋伸", "any"],
     ["死虫式", "2 组 × 6 次/侧", "保持呼吸和躯干稳定", "仰卧交替抬脚", "躯干稳定", "any"]
+  ],
+  "shoulder-strength-day": [
+    ["单臂绳索侧平举", "4 组 × 10–15 次/侧", "肩膀保持放松，手臂沿身体侧面抬到舒适高度", "哑铃侧平举", "中束主动作", "machines"],
+    ["哑铃侧平举", "2 组 × 15–20 次（可选测试）", "只在主动作后仍能稳定控制时保留，不为完成次数耸肩", "取消测试组", "中束测试", "dumbbell"],
+    ["胸托后束划船", "3 组 × 10–15 次", "胸口贴稳长凳，手肘向外打开，不把动作做成低肘背阔划船", "反向蝴蝶机飞鸟", "后束", "dumbbell"],
+    ["绳索面拉外旋", "2 组 × 12–15 次", "拉向眉眼高度后让前臂转到接近竖直，重量保持轻", "轻重量 W 字上举", "肩胛/肩袖复合", "machines"],
+    ["哑铃推肩", "2 组 × 8–12 次", "前臂保持接近竖直，保留余量，不用腰部后仰换取高度", "单臂绳索向上推举", "整体推举", "dumbbell"]
+  ],
+  "back-width-day": [
+    ["高位下拉", "4 组 × 8–12 次", "先让肩胛下沉，再把手肘带向身体两侧，躯干不过度后仰", "单臂高位下拉", "纵向拉", "machines"],
+    ["胸托哑铃划船", "4 组 × 8–12 次", "胸口保持支撑，手肘约 45° 向后，不用腰部借力", "坐姿划船", "水平拉", "dumbbell"],
+    ["绳索直臂下压", "2 组 × 12–15 次", "肘角基本固定，肩关节带动绳索从头前划向大腿", "站姿绳索 Pullover", "背阔辅助", "machines"]
+  ],
+  "glutes-legs-a-strength": [
+    ["杠铃臀推", "4 组 × 6–8 次", "脚掌踩稳，顶端躯干与大腿接近水平，不用腰部继续反弓", "中等负重臀推", "重臀推", "machines"],
+    ["保加利亚分腿蹲", "3 组 × 8–10 次/侧", "身体主要向下移动，前膝明显弯曲；后脚只负责支撑", "反向弓步", "单腿膝髋", "dumbbell"],
+    ["跪姿单腿弯举", "3 组 × 10–12 次/侧", "髋保持稳定，用膝屈把脚跟带向臀部", "滑垫腿弯举", "腘绳肌", "machines"],
+    ["坐姿髋外展", "3 组 × 12–20 次", "垫片在膝外侧，双膝向外打开后控制回位", "站姿绳索髋外展", "臀中肌/侧臀", "machines"],
+    ["坐姿髋内收", "3 组 × 12–15 次", "垫片在膝内侧，双腿向中间合拢后缓慢回位", "哥本哈根侧桥", "内收肌", "machines"]
+  ],
+  "glutes-legs-b-strength": [
+    ["杠铃臀推", "3 组 × 10–12 次", "使用中等重量，顶端停顿但不追求腰部过度反弓", "地面臀桥", "中等臀推", "machines"],
+    ["史密斯臀主导深蹲", "3 组 × 8–10 次", "双脚略放在杠铃前方，髋膝一起屈曲，保持脚掌踩稳", "哑铃杯式深蹲", "深蹲", "machines"],
+    ["单腿罗马尼亚硬拉", "3 组 × 8–10 次/侧", "屁股主要向后推，支撑腿小腿基本稳定；不要主动向下蹲", "扶支撑单腿硬拉", "单腿髋铰链", "dumbbell"],
+    ["滑垫腿弯举", "3 组 × 8–12 次", "臀部抬起，用脚跟把滑垫拉向身体，控制伸直", "臀桥走步腿弯举", "腘绳肌", "any"],
+    ["站姿绳索髋外展", "3 组 × 12–15 次/侧", "脚尖朝前，腿向身体侧面打开，不把动作做成后踢", "坐姿髋外展", "臀中肌/侧臀", "machines"],
+    ["坐姿髋内收", "3 组 × 12–15 次", "垫片在膝内侧，控制双腿向中间合拢和回位", "侧向弓步", "内收肌", "machines"]
   ]
 };
 
-const movementAtlases = [
-  ["./assets/training/atlases/glutes-legs-a.png", 3, 3, ["臀推", "臀桥", "罗马尼亚硬拉", "哑铃罗马尼亚硬拉", "髋外展", "绳索后踢", "45° 髋伸", "腿举", "保加利亚分腿蹲"]],
-  ["./assets/training/atlases/legs-core-b.png", 3, 3, ["坐姿腿举", "坐姿腿弯举", "站姿提踵", "箱式深蹲", "死虫式", "低强度热身", "臀部激活", "腿部动态热身", "全身动态热身"]],
-  ["./assets/training/atlases/back-c.png", 3, 3, ["坐姿划船", "单臂哑铃划船", "哑铃划船", "胸托哑铃划船", "高位下拉", "绳索面拉", "直臂下压", "肩胛热身", "靠墙滑手"]],
-  ["./assets/training/atlases/upper-d.png", 3, 3, ["哑铃侧平举", "单臂绳索侧平举", "坐姿推肩", "反向飞鸟", "轻重量 Y 举", "坐姿推胸", "上斜哑铃卧推", "绳索夹胸", "哑铃地板卧推"]],
-  ["./assets/training/atlases/arms-warmup-e.png", 3, 2, ["绳索下压", "哑铃弯举", "上肢动态热身", "动态热身", "轻松热身"]]
+const verifiedMovementSheets = [
+  ["./assets/training/verified/shoulder-lateral-rear-a.png", 2, 2, [["哑铃侧平举"], ["单臂绳索侧平举"], ["杠铃提拉"], ["反向蝴蝶机飞鸟"]]],
+  ["./assets/training/verified/shoulder-rear-scap-b.png", 2, 2, [["胸托后束划船"], ["绳索面拉"], ["绳索 Y 字上举"], ["俯卧 Y 字上举"]]],
+  ["./assets/training/verified/shoulder-stability-c.png", 2, 2, [["肩胛俯卧撑"], ["肩胛引体"], ["单臂绳索外旋"], ["轻重量 W 字上举"]]],
+  ["./assets/training/verified/shoulder-press-cuff-d.png", 2, 2, [["哑铃推肩"], ["杠铃实力推"], ["单臂绳索向上推举"], ["绳索面拉外旋"]]],
+  ["./assets/training/verified/back-vertical-a.png", 2, 2, [["高位下拉"], ["单臂高位下拉"], ["引体向上"], ["反手引体向上"]]],
+  ["./assets/training/verified/back-rows-b.png", 2, 2, [["坐姿划船"], [], ["支撑式单臂哑铃划船"], ["胸托哑铃划船"]]],
+  ["./assets/training/verified/single-arm-cable-row.png", 1, 1, [["单臂绳索划船"]]],
+  ["./assets/training/verified/back-accessory-c.png", 2, 2, [["澳式引体"], ["直杆直臂下压"], ["绳索仰卧拉过头"], ["绳索直臂下压", "站姿绳索 Pullover"]]],
+  ["./assets/training/verified/glutes-hinge-a.png", 2, 2, [["杠铃臀推"], ["绳索后踢"], ["哑铃罗马尼亚硬拉"], ["单腿罗马尼亚硬拉"]]],
+  ["./assets/training/verified/glutes-unilateral-b.png", 2, 2, [["保加利亚分腿蹲"], ["史密斯臀主导深蹲", "史密斯深蹲"], ["史密斯反向弓步"], ["台阶登阶（中等高度）"]]],
+  ["./assets/training/verified/glutes-abduction-adduction-c.png", 2, 2, [["坐姿髋外展"], ["站姿绳索髋外展"], ["侧向台阶下蹲"], ["坐姿髋内收"]]],
+  ["./assets/training/verified/hamstrings-d.png", 2, 2, [["跪姿单腿弯举"], ["直腿硬拉"], ["滑垫腿弯举"], ["臀桥走步腿弯举"]]],
+  ["./assets/training/verified/adductors-e.png", 2, 2, [["史密斯宽距深蹲"], ["侧向弓步"], ["哥萨克深蹲"], ["哥本哈根侧桥"]]],
+  ["./assets/training/verified/calves-single-leg-f.png", 2, 2, [["站姿提踵"], ["坐姿提踵"], ["反向弓步"], ["扶支撑单腿蹲"]]]
 ];
 
-const movementAtlasByName = Object.fromEntries(movementAtlases.flatMap(([image, columns, rows, names]) => names.map((name, index) => [name, { image, columns, rows, index }])));
+const verifiedAssetByName = Object.fromEntries(verifiedMovementSheets.flatMap(([image, columns, rows, cells]) => cells.flatMap((names, index) => names.map(name => [name, { image, columns, rows, index }]))));
 const sceneGoalById = Object.fromEntries(Object.entries(GOAL_SCENE_IDS).map(([goal, sceneId]) => [sceneId, goal]));
-
-function movementGroup(name, focus) {
-  const text = `${name} ${focus}`;
-  if (/热身|激活|靠墙滑手|肩胛热身/.test(text)) return "热身";
-  if (/死虫/.test(text)) return "核心";
-  if (/罗马尼亚|臀推|臀桥|髋|后踢/.test(text)) return "臀腿";
-  if (/腿举|腿弯|深蹲|提踵|分腿蹲/.test(text)) return "腿部";
-  if (/划船|下拉|面拉|直臂/.test(text)) return "背部";
-  if (/侧平举|推肩|反向飞鸟|Y 举/.test(text)) return "肩部";
-  return "胸臂";
-}
 
 function movementEquipment(name, requirement) {
   if (/臀推/.test(name)) return "长凳＋负重";
   if (/哑铃/.test(name)) return "哑铃/轻器械";
-  if (/绳索|高位|坐姿|腿举|腿弯|髋外展/.test(name) || requirement === "machines") return "固定器械";
+  if (/绳索|高位|坐姿|史密斯|弯举|髋外展|髋内收/.test(name) || requirement === "machines") return "固定器械/绳索";
   return requirement === "dumbbell" ? "哑铃/轻器械" : "徒手或低强度器械";
 }
 
-function movementIntro(name, focus, group) {
-  if (group === "热身") return `${name}用于训练开始前逐步提高活动度，并检查今天完成${focus}相关动作时的真实体感。`;
-  if (group === "核心") return `${name}用于练习呼吸配合与躯干稳定，动作范围以腰背保持舒适为前提。`;
-  return `${name}以${focus}为主要训练方向，适合放进同目标训练计划；图片用于辨认动作，不代表只有一个部位参与。`;
+function movementIntro(name, focus, pattern) {
+  return `${name}属于${pattern}，主要用于${focus}。图片只用于核对姿势与器械方向，不代表只有该部位参与。`;
 }
 
 function answersForMovement(sceneId, requirement) {
@@ -193,57 +228,163 @@ function answersForMovement(sceneId, requirement) {
   };
 }
 
-function primarySceneForMovement(group, sceneIds) {
-  const preferredByGroup = {
-    臀腿: "glutes-20-min-low-quads",
-    腿部: "legs-balanced-strength",
-    背部: "back-posture-strength",
-    肩部: "shoulders-low-trap-compensation",
-    胸臂: "chest-arms-foundation",
-    核心: "full-body-balanced"
-  };
-  const preferred = preferredByGroup[group];
-  return preferred && sceneIds.includes(preferred) ? preferred : sceneIds[0];
+function movementSpec(name, group, pattern, focus, prescription, cue, alternative, requirement, primarySceneId) {
+  return { name, group, pattern, focus, prescription, cue, alternative, requirement, primarySceneId };
+}
+
+const enhancedMovementSpecs = [
+  movementSpec("哑铃侧平举", "肩部", "中束", "三角肌中束与动作控制", "3 组 × 12–15 次", "肩膀放松，手臂沿身体侧面抬到舒适高度，不转成推举", "单臂绳索侧平举", "dumbbell", "shoulder-strength-day"),
+  movementSpec("单臂绳索侧平举", "肩部", "中束", "三角肌中束与单侧控制", "4 组 × 10–15 次/侧", "低位绳索从身体对侧牵拉，手臂向正侧面抬起", "哑铃侧平举", "machines", "shoulder-strength-day"),
+  movementSpec("杠铃提拉", "肩部", "中束", "中束与上肢整体协同", "3 组 × 10–12 次", "采用宽握，手肘不要硬抬超过肩线，肩部不舒服时换侧平举", "哑铃侧平举", "dumbbell", "shoulder-strength-day"),
+  movementSpec("反向蝴蝶机飞鸟", "肩部", "后束", "三角肌后束", "3 组 × 12–15 次", "面对胸垫，手臂向身体两侧打开，不把器械做成胸推", "胸托后束划船", "machines", "shoulder-strength-day"),
+  movementSpec("胸托后束划船", "肩部", "后束", "三角肌后束与肩胛控制", "3 组 × 10–15 次", "胸口贴稳长凳，手肘明显向外打开；不要贴身拉向髋部", "反向蝴蝶机飞鸟", "dumbbell", "shoulder-strength-day"),
+  movementSpec("绳索面拉", "肩部", "后束/肩胛", "后束与肩胛控制", "2–3 组 × 12–15 次", "绳索拉向眉眼高度，双手分开到太阳穴两侧", "轻重量 W 字上举", "machines", "shoulder-strength-day"),
+  movementSpec("绳索 Y 字上举", "肩部", "肩胛控制", "肩胛上回旋", "2 组 × 10–15 次", "从双侧低位绳索向斜上方举成 Y，不转成侧平举", "俯卧 Y 字上举", "machines", "shoulder-strength-day"),
+  movementSpec("俯卧 Y 字上举", "肩部", "肩胛控制", "肩胛上回旋与下斜方控制", "2 组 × 10–12 次", "胸口贴住斜凳，轻重量向斜上方举成 Y", "绳索 Y 字上举", "dumbbell", "shoulder-strength-day"),
+  movementSpec("肩胛俯卧撑", "肩部", "肩胛控制", "肩胛前伸与回收", "2 组 × 8–12 次", "保持肘关节伸直，只让肩胛骨带动胸廓靠近和远离地面", "墙面肩胛俯卧撑", "any", "shoulder-strength-day"),
+  movementSpec("肩胛引体", "肩部", "肩胛控制", "肩胛下沉控制", "2 组 × 6–10 次", "悬垂时肘关节保持伸直，只用肩胛下沉把身体抬高少量", "弹力带肩胛下拉", "any", "shoulder-strength-day"),
+  movementSpec("单臂绳索外旋", "肩部", "肩袖稳定", "肩袖外旋控制", "2 组 × 12–15 次/侧", "手肘弯曲 90° 并贴近身体，前臂向外旋转；不要做成划船", "弹力带外旋", "machines", "shoulder-strength-day"),
+  movementSpec("绳索面拉外旋", "肩部", "肩胛/肩袖复合", "后束、肩胛与肩袖", "2 组 × 12–15 次", "先拉向眉眼高度，再让前臂转到接近竖直的门框位置", "轻重量 W 字上举", "machines", "shoulder-strength-day"),
+  movementSpec("轻重量 W 字上举", "肩部", "肩袖稳定", "肩袖与肩胛控制", "2 组 × 10–15 次", "胸口有支撑，手肘弯曲形成 W，只用很轻重量", "单臂绳索外旋", "dumbbell", "shoulder-strength-day"),
+  movementSpec("哑铃推肩", "肩部", "整体推举", "肩部整体推举", "2 组 × 8–12 次", "前臂接近竖直，向上推举；不要把动作做成坐姿胸推", "单臂绳索向上推举", "dumbbell", "shoulder-strength-day"),
+  movementSpec("杠铃实力推", "肩部", "整体推举", "肩部整体推举", "2–3 组 × 6–10 次", "膝盖保持伸直，杠铃从上胸垂直推过头顶，不借腿弹起", "哑铃推肩", "dumbbell", "shoulder-strength-day"),
+  movementSpec("单臂绳索向上推举", "肩部", "整体推举", "肩部与肩胛上回旋", "2 组 × 10–12 次/侧", "半跪姿保持躯干稳定，从肩前向上推，不向后划", "哑铃推肩", "machines", "shoulder-strength-day"),
+
+  movementSpec("高位下拉", "背部", "纵向拉", "背阔展开与肩胛下沉", "4 组 × 8–12 次", "躯干近乎直立，手肘向下走，横杆拉向上胸", "单臂高位下拉", "machines", "back-width-day"),
+  movementSpec("单臂高位下拉", "背部", "纵向拉", "单侧背阔与肩胛控制", "3 组 × 10–12 次/侧", "高位把手向同侧髋部方向拉，避免转成水平划船", "高位下拉", "machines", "back-width-day"),
+  movementSpec("引体向上", "背部", "纵向拉", "背阔与上肢拉力", "3 组 × 4–8 次", "正握悬垂后让手肘向身体两侧下行，避免踢腿借力", "高位下拉", "any", "back-width-day"),
+  movementSpec("反手引体向上", "背部", "纵向拉", "背阔与肘屈协同", "3 组 × 4–8 次", "反握与肩同宽，身体保持稳定，不用摆动换高度", "反手高位下拉", "any", "back-width-day"),
+  movementSpec("坐姿划船", "背部", "水平拉", "背阔与中背衔接", "4 组 × 8–12 次", "脚掌踩稳，手柄拉向下肋，躯干不过度前后摇摆", "单臂绳索划船", "machines", "back-width-day"),
+  movementSpec("单臂绳索划船", "背部", "水平拉", "单侧背阔与肩胛控制", "3 组 × 10–12 次/侧", "只用一只手握单柄，手肘水平向后拉向下肋", "支撑式单臂哑铃划船", "machines", "back-width-day"),
+  movementSpec("支撑式单臂哑铃划船", "背部", "水平拉", "单侧背阔与躯干稳定", "3 组 × 8–12 次/侧", "一手一膝支撑长凳，哑铃沿身体拉向髋部", "单臂绳索划船", "dumbbell", "back-width-day"),
+  movementSpec("胸托哑铃划船", "背部", "水平拉", "背阔与中背衔接", "4 组 × 8–12 次", "胸口贴稳斜凳，手肘约 45° 拉向下肋", "坐姿划船", "dumbbell", "back-width-day"),
+  movementSpec("澳式引体", "背部", "水平拉", "水平拉与躯干稳定", "3 组 × 8–12 次", "身体保持直线，胸口拉向固定横杆；不是俯卧撑", "坐姿划船", "any", "back-width-day"),
+  movementSpec("直杆直臂下压", "背部", "背阔辅助", "背阔与肩关节伸展", "2 组 × 12–15 次", "肘角基本固定，用肩关节把直杆从头前划向大腿", "绳索直臂下压", "machines", "back-width-day"),
+  movementSpec("绳索直臂下压", "背部", "背阔辅助", "背阔与肩关节伸展", "2 组 × 12–15 次", "双手握绳，手臂接近伸直，从头前划向大腿两侧", "直杆直臂下压", "machines", "back-width-day"),
+  movementSpec("绳索仰卧拉过头", "背部", "背阔辅助", "背阔拉长位控制", "2 组 × 10–15 次", "头靠近低位绳索，仰卧从头后把绳索拉到胸口上方", "站姿绳索 Pullover", "machines", "back-width-day"),
+  movementSpec("站姿绳索 Pullover", "背部", "背阔辅助", "背阔与肩关节伸展", "2 组 × 12–15 次", "躯干稳定，手臂接近伸直，从头前以弧线拉到大腿", "绳索直臂下压", "machines", "back-width-day"),
+
+  movementSpec("杠铃臀推", "臀腿", "臀大肌缩短位", "臀大肌髋伸", "3–4 组 × 6–12 次", "上背靠凳、杠铃在髋褶，顶端躯干与大腿接近水平", "地面臀桥", "machines", "glutes-legs-a-strength"),
+  movementSpec("绳索后踢", "臀腿", "臀大肌缩短位", "臀大肌单侧髋伸", "3 组 × 12–15 次/侧", "脚踝连接低位绳索，腿向正后方伸展；不要向侧面抬", "四点跪姿后抬腿", "machines", "glutes-legs-a-strength"),
+  movementSpec("哑铃罗马尼亚硬拉", "臀腿", "双腿髋铰链", "臀大肌与腘绳肌拉长位", "3 组 × 8–12 次", "屁股向后推、哑铃贴腿、小腿近乎竖直；不要向下蹲", "徒手早安式", "dumbbell", "glutes-legs-b-strength"),
+  movementSpec("单腿罗马尼亚硬拉", "臀腿", "单腿髋铰链", "臀大肌、臀中肌与单腿稳定", "3 组 × 8–10 次/侧", "屁股向后推，自由腿向后延伸，支撑腿小腿基本稳定", "扶支撑单腿硬拉", "dumbbell", "glutes-legs-b-strength"),
+  movementSpec("保加利亚分腿蹲", "臀腿", "单腿膝髋", "臀腿整体与单腿力量", "3 组 × 8–10 次/侧", "身体主要向下蹲，前膝明显弯曲，后脚只作支撑", "反向弓步", "dumbbell", "glutes-legs-a-strength"),
+  movementSpec("史密斯臀主导深蹲", "臀腿", "深蹲", "臀大肌与腿部整体", "3 组 × 8–10 次", "双脚略放在杠铃前方，髋膝一起弯曲，脚掌保持稳定", "哑铃杯式深蹲", "machines", "glutes-legs-b-strength"),
+  movementSpec("史密斯深蹲", "臀腿", "腿部整体", "臀腿整体", "3 组 × 8–12 次", "采用中等站距，膝盖沿脚尖方向弯曲，保持全脚掌受力", "哑铃杯式深蹲", "machines", "glutes-legs-b-strength"),
+  movementSpec("史密斯反向弓步", "臀腿", "单腿膝髋", "臀腿整体与单腿力量", "3 组 × 8–10 次/侧", "前脚保持原位，后脚向后落地并下沉，不把后脚放在长凳上", "反向弓步", "machines", "glutes-legs-a-strength"),
+  movementSpec("台阶登阶（中等高度）", "臀腿", "单腿膝髋", "臀腿整体与单腿力量", "3 组 × 8–10 次/侧", "工作脚完整踩在中等高度台面，主动站起，不用后脚蹬地", "反向弓步", "dumbbell", "glutes-legs-a-strength"),
+  movementSpec("坐姿髋外展", "臀腿", "髋外展", "臀中肌与侧臀", "3 组 × 12–20 次", "垫片在膝外侧，双膝向外打开后控制回位", "站姿绳索髋外展", "machines", "glutes-legs-a-strength"),
+  movementSpec("站姿绳索髋外展", "臀腿", "髋外展", "臀中肌与单腿稳定", "3 组 × 12–15 次/侧", "脚踝连接低位绳索，腿向正侧面抬起；不要向后踢", "坐姿髋外展", "machines", "glutes-legs-b-strength"),
+  movementSpec("侧向台阶下蹲", "臀腿", "单腿膝髋", "臀中肌与单腿控制", "3 组 × 8–12 次/侧", "一脚留在矮台上，支撑腿屈膝，另一侧脚跟向地面靠近", "扶支撑单腿蹲", "any", "glutes-legs-b-strength"),
+  movementSpec("跪姿单腿弯举", "臀腿", "膝屈", "腘绳肌", "3 组 × 10–12 次/侧", "膝部和髋部保持在垫上，用脚跟把滚垫卷向臀部", "滑垫腿弯举", "machines", "glutes-legs-a-strength"),
+  movementSpec("直腿硬拉", "臀腿", "双腿髋铰链", "腘绳肌与臀大肌拉长位", "3 组 × 8–12 次", "膝盖保持微屈但比 RDL 更直，髋向后推，不锁死膝盖", "哑铃罗马尼亚硬拉", "dumbbell", "glutes-legs-b-strength"),
+  movementSpec("滑垫腿弯举", "臀腿", "膝屈", "腘绳肌", "3 组 × 8–12 次", "仰卧抬髋，双脚跟踩滑垫，把脚跟拉向臀部再控制伸直", "臀桥走步腿弯举", "any", "glutes-legs-b-strength"),
+  movementSpec("臀桥走步腿弯举", "臀腿", "膝屈", "腘绳肌与髋伸稳定", "3 组 × 6–10 步", "保持臀桥，用脚跟小步向外走再走回，不让骨盆落地", "滑垫腿弯举", "any", "glutes-legs-b-strength"),
+  movementSpec("坐姿髋内收", "臀腿", "髋内收", "大腿内收肌", "3 组 × 12–15 次", "垫片在膝内侧，双腿向中间合拢后缓慢回位", "哥本哈根侧桥", "machines", "glutes-legs-a-strength"),
+  movementSpec("史密斯宽距深蹲", "臀腿", "髋内收/深蹲", "内收肌与臀腿整体", "3 组 × 8–12 次", "双脚宽于肩、脚尖略外，膝盖沿脚尖方向下蹲", "侧向弓步", "machines", "glutes-legs-b-strength"),
+  movementSpec("侧向弓步", "臀腿", "髋内收/单腿膝髋", "内收肌与臀腿整体", "3 组 × 8–10 次/侧", "向侧面迈步，工作腿屈膝坐髋，另一腿保持伸直", "哥萨克深蹲", "dumbbell", "glutes-legs-b-strength"),
+  movementSpec("哥萨克深蹲", "臀腿", "髋内收/深蹲", "内收肌、髋部活动与单腿控制", "3 组 × 6–10 次/侧", "宽站距向一侧深蹲，另一腿伸直且脚尖可抬起", "侧向弓步", "any", "glutes-legs-b-strength"),
+  movementSpec("哥本哈根侧桥", "臀腿", "髋内收/侧桥", "内收肌与躯干稳定", "2–3 组 × 20–30 秒/侧", "上侧腿搭在长凳，下侧腿离地，身体保持侧桥直线", "坐姿髋内收", "any", "glutes-legs-a-strength"),
+  movementSpec("反向弓步", "臀腿", "单腿膝髋", "臀腿整体与单腿力量", "3 组 × 8–10 次/侧", "前脚留在原位，后脚向后迈并下沉，前膝明显弯曲", "保加利亚分腿蹲", "dumbbell", "glutes-legs-a-strength"),
+  movementSpec("站姿提踵", "臀腿", "小腿", "腓肠肌", "3 组 × 10–15 次", "膝盖保持伸直，前脚掌踩稳，脚跟抬高后缓慢落下", "徒手提踵", "machines", "glutes-legs-b-strength"),
+  movementSpec("坐姿提踵", "臀腿", "小腿", "比目鱼肌", "3 组 × 12–20 次", "膝盖弯曲约 90°，垫片压在大腿，脚跟完成抬起和回落", "坐姿负重提踵", "machines", "glutes-legs-b-strength"),
+  movementSpec("扶支撑单腿蹲", "臀腿", "单腿膝髋", "单腿力量与稳定", "3 组 × 6–10 次/侧", "一手扶固定支撑，支撑腿主动屈膝下蹲，自由腿向前伸", "侧向台阶下蹲", "any", "glutes-legs-b-strength")
+];
+
+function formulaSlot(role, sets, defaultName, options) {
+  return { role, sets, defaultName, options };
+}
+
+const trainingDayFormulas = [
+  {
+    id: "shoulder-day",
+    title: "肩日",
+    sceneId: "shoulder-strength-day",
+    goal: "shoulder-day",
+    formula: "中束主动作 1 个×4组＋中束测试 0–1 个×2组＋后束 1 个×3组＋肩胛/肩袖复合动作 1 个×2组＋推举 1 个×2组",
+    note: "中束、后束、肩胛控制和肩袖稳定优先，限制前束、上斜方与手臂过度参与。",
+    slots: [
+      formulaSlot("中束主动作", "4 组", "单臂绳索侧平举", ["单臂绳索侧平举", "哑铃侧平举", "杠铃提拉"]),
+      formulaSlot("中束测试（可选）", "0–1 个 × 2 组", "哑铃侧平举", ["哑铃侧平举", "单臂绳索侧平举"]),
+      formulaSlot("后束", "3 组", "胸托后束划船", ["反向蝴蝶机飞鸟", "胸托后束划船", "绳索面拉"]),
+      formulaSlot("肩胛/肩袖复合", "2 组", "绳索面拉外旋", ["绳索面拉外旋", "轻重量 W 字上举", "单臂绳索外旋", "绳索 Y 字上举", "俯卧 Y 字上举", "肩胛俯卧撑", "肩胛引体"]),
+      formulaSlot("整体推举", "2 组", "哑铃推肩", ["哑铃推肩", "杠铃实力推", "单臂绳索向上推举"])
+    ]
+  },
+  {
+    id: "back-day",
+    title: "背日",
+    sceneId: "back-width-day",
+    goal: "back-day",
+    formula: "纵向拉 1 个×4组＋水平拉 1 个×4组＋背阔辅助 1 个×2组",
+    note: "以背阔展开、肩背衔接和肩胛控制为主，不用大量重复划船堆背部厚度。",
+    slots: [
+      formulaSlot("纵向拉", "4 组", "高位下拉", ["高位下拉", "单臂高位下拉", "引体向上", "反手引体向上", "肩胛引体"]),
+      formulaSlot("水平拉", "4 组", "胸托哑铃划船", ["坐姿划船", "单臂绳索划船", "支撑式单臂哑铃划船", "胸托哑铃划船", "澳式引体"]),
+      formulaSlot("背阔辅助", "2 组", "绳索直臂下压", ["直杆直臂下压", "绳索直臂下压", "绳索仰卧拉过头", "站姿绳索 Pullover"])
+    ]
+  },
+  {
+    id: "glutes-a",
+    title: "臀腿 A",
+    sceneId: "glutes-legs-a-strength",
+    goal: "glutes-a",
+    formula: "重臀推 1 个＋单腿膝髋动作 1 个＋腿弯举＋髋外展＋髋内收",
+    note: "单腿主项身体主要向下蹲，前膝明显弯曲；默认使用保加利亚分腿蹲。",
+    slots: [
+      formulaSlot("重臀推", "4 组", "杠铃臀推", ["杠铃臀推"]),
+      formulaSlot("单腿膝髋", "3 组", "保加利亚分腿蹲", ["保加利亚分腿蹲", "史密斯反向弓步", "台阶登阶（中等高度）", "反向弓步", "侧向台阶下蹲", "扶支撑单腿蹲"]),
+      formulaSlot("腿弯举", "3 组", "跪姿单腿弯举", ["跪姿单腿弯举", "滑垫腿弯举", "臀桥走步腿弯举"]),
+      formulaSlot("髋外展", "3 组", "坐姿髋外展", ["坐姿髋外展", "站姿绳索髋外展"]),
+      formulaSlot("髋内收", "3 组", "坐姿髋内收", ["坐姿髋内收", "史密斯宽距深蹲", "侧向弓步", "哥萨克深蹲", "哥本哈根侧桥"])
+    ]
+  },
+  {
+    id: "glutes-b",
+    title: "臀腿 B",
+    sceneId: "glutes-legs-b-strength",
+    goal: "glutes-b",
+    formula: "中等臀推 1 个＋深蹲 1 个＋单腿髋铰链 1 个＋腿弯举＋髋外展＋髋内收",
+    note: "单腿髋铰链以屁股向后推为主，支撑腿小腿基本稳定；默认使用单腿罗马尼亚硬拉。",
+    slots: [
+      formulaSlot("中等臀推", "3 组", "杠铃臀推", ["杠铃臀推"]),
+      formulaSlot("深蹲", "3 组", "史密斯臀主导深蹲", ["史密斯臀主导深蹲", "史密斯深蹲", "史密斯宽距深蹲"]),
+      formulaSlot("单腿髋铰链", "3 组", "单腿罗马尼亚硬拉", ["单腿罗马尼亚硬拉"]),
+      formulaSlot("腿弯举", "3 组", "滑垫腿弯举", ["跪姿单腿弯举", "滑垫腿弯举", "臀桥走步腿弯举"]),
+      formulaSlot("髋外展", "3 组", "站姿绳索髋外展", ["坐姿髋外展", "站姿绳索髋外展"]),
+      formulaSlot("髋内收", "3 组", "坐姿髋内收", ["坐姿髋内收", "史密斯宽距深蹲", "侧向弓步", "哥萨克深蹲", "哥本哈根侧桥"])
+    ]
+  }
+];
+
+function formulaMovementNames(formulaId) {
+  const formula = trainingDayFormulas.find(item => item.id === formulaId);
+  return new Set(formula?.slots.flatMap(slot => slot.options) || []);
 }
 
 function buildTrainingVisuals() {
-  const movements = new Map();
-  Object.entries(exercisePlans).forEach(([sceneId, plan]) => plan.forEach(([name, prescription, cue, alternative, focus, requirement]) => {
-    const current = movements.get(name);
-    if (current) {
-      if (!current.sceneIds.includes(sceneId)) current.sceneIds.push(sceneId);
-      return;
-    }
-    const atlas = movementAtlasByName[name];
-    if (!atlas) throw new Error(`动作「${name}」缺少图片素材映射`);
-    const group = movementGroup(name, focus);
-    const number = movements.size + 1;
-    movements.set(name, {
-      id: `movement-${String(number).padStart(2, "0")}`,
-      ...atlas,
-      alt: `训练者示范${name}，用于辨认动作姿势与器械位置`,
-      name,
-      group,
-      tag: `${group} · ${focus}`,
-      intro: movementIntro(name, focus, group),
-      prescription,
-      focus,
-      equipment: movementEquipment(name, requirement),
-      level: group === "热身" ? "入门" : requirement === "dumbbell" ? "动作学习" : "入门可调整",
-      cue,
-      alternative,
-      requirement,
-      sceneIds: [sceneId]
-    });
-  }));
-  return [...movements.values()].map(item => {
-    const primarySceneId = primarySceneForMovement(item.group, item.sceneIds);
-    return { ...item, primarySceneId, answers: answersForMovement(primarySceneId, item.requirement) };
+  return enhancedMovementSpecs.map((spec, index) => {
+    const asset = verifiedAssetByName[spec.name];
+    if (!asset) throw new Error(`强化动作「${spec.name}」缺少已核验图片`);
+    const sceneIds = Object.entries(exercisePlans).filter(([, plan]) => plan.some(([name]) => name === spec.name)).map(([sceneId]) => sceneId);
+    if (!sceneIds.includes(spec.primarySceneId)) sceneIds.unshift(spec.primarySceneId);
+    return {
+      id: `verified-movement-${String(index + 1).padStart(2, "0")}`,
+      ...asset,
+      alt: `训练者正确示范${spec.name}的关键动作位置`,
+      ...spec,
+      tag: `${spec.group} · ${spec.pattern}`,
+      intro: movementIntro(spec.name, spec.focus, spec.pattern),
+      equipment: movementEquipment(spec.name, spec.requirement),
+      level: "动作学习",
+      sceneIds: [...new Set(sceneIds)],
+      answers: answersForMovement(spec.primarySceneId, spec.requirement)
+    };
   });
 }
 
 const trainingVisuals = buildTrainingVisuals();
-const featuredTrainingVisuals = ["臀推", "哑铃罗马尼亚硬拉", "哑铃侧平举"].map(name => trainingVisuals.find(item => item.name === name)).filter(Boolean);
+const featuredTrainingVisuals = ["杠铃臀推", "单腿罗马尼亚硬拉", "哑铃侧平举"].map(name => trainingVisuals.find(item => item.name === name)).filter(Boolean);
 
 function trainingVisualsForScene(sceneId) {
   return (exercisePlans[sceneId] || []).map(([name]) => trainingVisuals.find(item => item.name === name)).filter(Boolean);
@@ -268,6 +409,7 @@ let state = {
   archiveSceneId: "all",
   movementQuery: "",
   movementGroup: "all",
+  movementFormulaId: "all",
   archiveDetailId: "",
   archiveImageIndex: 0,
   archiveDeleteTargetId: "",
@@ -624,7 +766,12 @@ function planExercisesFor(sceneId, answers, duration) {
   const input = { place: "gym", equipment: "machines", condition: "normal", ...(answers || {}) };
   const exerciseCount = exerciseCountForDuration(duration, input.condition);
   return (exercisePlans[sceneId] || []).slice(0, exerciseCount).map(([name, prescription, cue, alternative, focus = "训练动作", required = "any"]) => {
-    const useAlternative = input.equipment === "none" || (required !== "any" && required !== input.equipment) || (required === "machines" && input.place === "home");
+    const lacksRequiredEquipment = input.equipment === "none"
+      ? required !== "any"
+      : input.equipment === "dumbbell"
+        ? required === "machines"
+        : false;
+    const useAlternative = lacksRequiredEquipment || (required === "machines" && input.place === "home");
     return {
       name: useAlternative ? alternative : name,
       prescription: adjustedPrescription(prescription, input.condition),
@@ -955,7 +1102,7 @@ function trainingAtlasView() {
 }
 
 function homeView() {
-  return `<section class="home-hero"><div class="home-copy"><span class="badge dark">她开练 · 内容到训练</span><h1>你负责分享，<br>她们从这里开练。</h1><p>一个入口服务两件事：主理人每天准备一篇小红书内容；训练用户回答几个问题，马上拿到今天能做的计划。</p></div><div class="role-grid"><article class="role-card creator-role"><span class="role-number">01</span><p class="eyebrow">给我自己用</p><h2>今天发一条</h2><p>打开即准备今日草稿，编辑、导出图片包、复制完整文案，再去小红书确认发布。</p><ul><li>每天只生成 1 个日更任务</li><li>自动检查风险和素材完整度</li><li>记录连续发布进度</li></ul><button class="btn primary wide" data-action="enter-creator">进入我的日更运营台</button></article><article class="role-card member-role"><span class="role-number">02</span><p class="eyebrow">给姐妹们用</p><h2>看动作，选计划</h2><p>先从动作图里看目标区域、组次和替代方案，再补充时间、地点与今天的状态。</p><div class="member-visual-teaser" aria-hidden="true">${featuredTrainingVisuals.map(item => movementImageMarkup(item, "teaser-image", true)).join("")}</div><button class="btn primary wide" data-action="enter-planner">我是来选训练的</button></article></div></section>${trainingAtlasView()}<section class="section clarity-strip" aria-label="产品工作方式"><div><strong>1 条 / 天</strong><span>主理人日更任务</span></div><div><strong>8 类</strong><span>姐妹端训练目标</span></div><div><strong>3:4</strong><span>轮播图片直接导出</span></div><div><strong>人工确认</strong><span>当前小红书发布方式</span></div></section><section class="section"><div class="section-head"><div><p class="eyebrow">两条清楚的路径</p><h2>内容负责找到人，训练负责留下人</h2></div></div><div class="journey-grid"><article class="panel journey-card"><span>主理人</span><h3>今日草稿 → 发布素材 → 小红书确认</h3><p>工作台每天只突出当日任务；其他场景和历史素材放进内容库，需要时再选。</p></article><article class="panel journey-card"><span>训练用户</span><h3>选择条件 → 获得计划 → 免费开始</h3><p>用户看到的是自己的训练问题，不会看到内容 ID、发布适配器或运营术语。</p></article><article class="panel journey-card"><span>变现</span><h3>免费体验 → 连续计划 → 正式收款入口</h3><p>当前先验证有人愿意开始训练；商品、价格和支付链接配置后，再开启真实付费按钮。</p></article></div></section>`;
+  return `<section class="home-hero"><div class="home-copy"><span class="badge dark">她开练 · 内容到训练</span><h1>你负责分享，<br>她们从这里开练。</h1><p>一个入口服务两件事：主理人每天准备一篇小红书内容；训练用户回答几个问题，马上拿到今天能做的计划。</p></div><div class="role-grid"><article class="role-card creator-role"><span class="role-number">01</span><p class="eyebrow">给我自己用</p><h2>今天发一条</h2><p>打开即准备今日草稿，编辑、导出图片包、复制完整文案，再去小红书确认发布。</p><ul><li>每天只生成 1 个日更任务</li><li>自动检查风险和素材完整度</li><li>记录连续发布进度</li></ul><button class="btn primary wide" data-action="enter-creator">进入我的日更运营台</button></article><article class="role-card member-role"><span class="role-number">02</span><p class="eyebrow">给姐妹们用</p><h2>看动作，选计划</h2><p>先从动作图里看目标区域、组次和替代方案，再补充时间、地点与今天的状态。</p><div class="member-visual-teaser" aria-hidden="true">${featuredTrainingVisuals.map(item => movementImageMarkup(item, "teaser-image", true)).join("")}</div><button class="btn primary wide" data-action="enter-planner">我是来选训练的</button></article></div></section>${trainingAtlasView()}<section class="section clarity-strip" aria-label="产品工作方式"><div><strong>1 条 / 天</strong><span>主理人日更任务</span></div><div><strong>12 类</strong><span>含 4 套强化训练日</span></div><div><strong>3:4</strong><span>轮播图片直接导出</span></div><div><strong>人工确认</strong><span>当前小红书发布方式</span></div></section><section class="section"><div class="section-head"><div><p class="eyebrow">两条清楚的路径</p><h2>内容负责找到人，训练负责留下人</h2></div></div><div class="journey-grid"><article class="panel journey-card"><span>主理人</span><h3>今日草稿 → 发布素材 → 小红书确认</h3><p>工作台每天只突出当日任务；其他场景和历史素材放进内容库，需要时再选。</p></article><article class="panel journey-card"><span>训练用户</span><h3>选择条件 → 获得计划 → 免费开始</h3><p>用户看到的是自己的训练问题，不会看到内容 ID、发布适配器或运营术语。</p></article><article class="panel journey-card"><span>变现</span><h3>免费体验 → 连续计划 → 正式收款入口</h3><p>当前先验证有人愿意开始训练；商品、价格和支付链接配置后，再开启真实付费按钮。</p></article></div></section>`;
 }
 
 function creatorView() {
@@ -992,7 +1139,7 @@ function planResultView(result) {
 }
 
 function plannerView() {
-  return `<section class="planner-hero"><div><span class="badge dark">给今天的你</span><h1>先选练哪里，<br>再按今天的条件调整。</h1><p>训练目标决定动作类型；时间、地点、器械和状态只会调整数量、组次与替代动作，不会把练臀变成练背。全程不用注册。</p></div><div class="planner-promise"><strong>8 类</strong><span>目标各自对应动作库</span><small>感受因人而异，不替代医疗建议</small></div></section><section class="section planner-form" aria-label="训练计划选择">${plannerOptionGroup("goal", "1. 今天的主训练目标是什么？")}${plannerOptionGroup("duration", "2. 你有多少时间？")}${plannerOptionGroup("place", "3. 在哪里练？")}${plannerOptionGroup("equipment", "4. 手边有什么？")}${plannerOptionGroup("condition", "5. 今天状态怎么样？")}<div class="planner-submit"><div><strong>主目标已锁定，其他条件只做调整</strong><span>经期或身体状态不会进入公开链接，也不会替你做医疗判断。</span></div><button class="btn primary" data-action="generate-plan">生成我的今日训练</button></div></section>${state.plannerResult ? planResultView(state.plannerResult) : ""}`;
+  return `<section class="planner-hero"><div><span class="badge dark">给今天的你</span><h1>先选练哪里，<br>再按今天的条件调整。</h1><p>训练目标决定动作类型；时间、地点、器械和状态只会调整数量、组次与替代动作，不会把练臀变成练背。全程不用注册。</p></div><div class="planner-promise"><strong>12 类</strong><span>含肩、背、臀腿 A/B 强化日</span><small>感受因人而异，不替代医疗建议</small></div></section><section class="section planner-form" aria-label="训练计划选择">${plannerOptionGroup("goal", "1. 今天的主训练目标是什么？")}${plannerOptionGroup("duration", "2. 你有多少时间？")}${plannerOptionGroup("place", "3. 在哪里练？")}${plannerOptionGroup("equipment", "4. 手边有什么？")}${plannerOptionGroup("condition", "5. 今天状态怎么样？")}<div class="planner-submit"><div><strong>主目标已锁定，其他条件只做调整</strong><span>经期或身体状态不会进入公开链接，也不会替你做医疗判断。</span></div><button class="btn primary" data-action="generate-plan">生成我的今日训练</button></div></section>${state.plannerResult ? planResultView(state.plannerResult) : ""}`;
 }
 
 function render() {
@@ -1087,33 +1234,43 @@ function historyResultsView(allRecords) {
 function movementLibraryCard(item, index) {
   const relatedScenes = item.sceneIds.map(sceneId => scenes.find(sceneData => sceneData.sceneId === sceneId)?.contentTheme).filter(Boolean);
   return `<article class="panel library-movement-card">` +
-    `<figure>${movementImageMarkup(item, "library-movement-image")}<span>${String(index + 1).padStart(2, "0")}</span><figcaption>${esc(item.group)}</figcaption></figure>` +
-    `<div class="movement-copy"><div class="movement-title-row"><div><p class="eyebrow">${esc(item.focus)}</p><h2>${esc(item.name)}</h2></div><span>${esc(item.prescription)}</span></div><p class="muted movement-intro">${esc(item.intro)}</p>` +
+    `<figure>${movementImageMarkup(item, "library-movement-image")}<span>${String(index + 1).padStart(2, "0")}</span><figcaption>${esc(item.group)} · ${esc(item.pattern)}</figcaption></figure>` +
+    `<div class="movement-copy"><div class="movement-title-row"><div><p class="eyebrow">${esc(item.focus)}</p><h2>${esc(item.name)}</h2></div><span>${esc(item.prescription)}</span></div><div class="verified-movement-label"><span aria-hidden="true">✓</span> 图片名称、器械与动作方向已核对</div><p class="muted movement-intro">${esc(item.intro)}</p>` +
     `<dl class="movement-facts"><div><dt>器械</dt><dd>${esc(item.equipment)}</dd></div><div><dt>难度</dt><dd>${esc(item.level)}</dd></div></dl>` +
     `<details class="movement-details"><summary>查看动作要点与适用场景</summary><div class="movement-guide"><div><small>动作提示</small><p>${esc(item.cue)}</p></div><div><small>替代动作</small><p>${esc(item.alternative)}</p></div></div><div class="movement-scenes"><small>可用于</small>${relatedScenes.map(title => `<span>${esc(title)}</span>`).join("")}</div></details>` +
     `<div class="movement-downloads"><button class="btn" data-action="download-movement-image" data-visual-id="${esc(item.id)}">下载动作图</button><button class="btn primary" data-action="download-movement-pack" data-visual-id="${esc(item.id)}">合成发布素材</button></div>` +
     `<div class="movement-secondary"><button class="text-btn" data-action="use-visual-content" data-visual-id="${esc(item.id)}">生成可编辑内容</button><button class="text-btn" data-action="quick-plan" data-visual-id="${esc(item.id)}">生成训练计划</button></div></div></article>`;
 }
 
-function matchesMovement(item, query = "", group = "all") {
+function matchesMovement(item, query = "", group = "all", formulaId = "all") {
   if (group !== "all" && item.group !== group) return false;
+  if (formulaId !== "all" && !formulaMovementNames(formulaId).has(item.name)) return false;
   const keyword = String(query || "").trim().toLocaleLowerCase("zh-CN");
   if (!keyword) return true;
   const sceneTitles = item.sceneIds.map(sceneId => scenes.find(sceneData => sceneData.sceneId === sceneId)?.contentTheme || "");
-  return [item.name, item.group, item.focus, item.equipment, item.cue, item.alternative, ...sceneTitles].join(" ").toLocaleLowerCase("zh-CN").includes(keyword);
+  return [item.name, item.group, item.pattern, item.focus, item.equipment, item.cue, item.alternative, ...sceneTitles].join(" ").toLocaleLowerCase("zh-CN").includes(keyword);
+}
+
+function trainingFormulaCard(formula) {
+  const active = state.movementFormulaId === formula.id;
+  return `<article class="formula-card ${active ? "active" : ""}"><div class="formula-card-head"><div><span>${esc(formula.title)}</span><h3>${esc(formula.formula)}</h3></div><i>${formula.slots.length} 个位置</i></div><p>${esc(formula.note)}</p><ol>${formula.slots.map(slot => `<li><span>${esc(slot.role)} · ${esc(slot.sets)}</span><strong>${esc(slot.defaultName)}</strong></li>`).join("")}</ol><details><summary>查看每个位置的可选动作</summary>${formula.slots.map(slot => `<div class="formula-options"><strong>${esc(slot.role)}</strong><span>${slot.options.map(esc).join(" / ")}</span></div>`).join("")}</details><div class="formula-actions"><button class="btn ${active ? "primary" : ""}" data-action="filter-formula" data-formula-id="${esc(formula.id)}">${active ? "正在查看这些动作" : "查看这一日的动作"}</button><button class="btn primary" data-action="quick-formula-plan" data-formula-id="${esc(formula.id)}">生成完整训练日</button></div></article>`;
+}
+
+function trainingFormulaView() {
+  return `<section class="training-formulas" aria-labelledby="training-formulas-title"><div class="formula-heading"><div><p class="eyebrow">强化训练日 · 固定公式</p><h2 id="training-formulas-title">先锁定动作角色，再从同类动作里替换</h2><p class="muted">组数和动作类型按公式生成，不会在臀腿日插入划船，也不会拿胸推图冒充肩推。</p></div><span>4 套</span></div><div class="formula-grid">${trainingDayFormulas.map(trainingFormulaCard).join("")}</div><div class="pattern-contrast" aria-label="单腿动作模式区别"><article><span>单腿膝髋</span><h3>保加利亚分腿蹲</h3><p>身体主要向下蹲，前膝明显弯曲，后脚只作支撑。</p></article><strong aria-hidden="true">≠</strong><article><span>单腿髋铰链</span><h3>单腿罗马尼亚硬拉</h3><p>屁股主要向后推，自由腿向后延伸，支撑腿小腿基本稳定。</p></article></div></section>`;
 }
 
 function movementLibraryResultsView() {
-  const filtered = trainingVisuals.filter(item => matchesMovement(item, state.movementQuery, state.movementGroup));
+  const filtered = trainingVisuals.filter(item => matchesMovement(item, state.movementQuery, state.movementGroup, state.movementFormulaId));
   if (!filtered.length) return `<section class="panel empty-state compact-empty"><span>0</span><h2>没有匹配的动作</h2><p class="muted">换一个动作名、训练部位或器械关键词。</p><button class="btn" data-action="reset-movement-filters">清除筛选</button></section>`;
   return `<div class="movement-library-grid">${filtered.map(movementLibraryCard).join("")}</div>`;
 }
 
 function movementLibraryView() {
   const groups = [...new Set(trainingVisuals.map(item => item.group))];
-  const filteredCount = trainingVisuals.filter(item => matchesMovement(item, state.movementQuery, state.movementGroup)).length;
-  return `<section class="section library-panel" role="tabpanel" aria-label="动作素材"><div class="library-summary movement-summary"><div><p class="eyebrow">完整动作素材库 · 原创图片</p><h2>${trainingVisuals.length} 个动作，都有图片、介绍和可下载素材</h2><p class="muted">单独下载清晰动作图，或一键合成 3 张 1080×1440 发布卡与配套文案。所有下载只发生在当前浏览器。</p></div><div class="movement-summary-actions"><strong>${trainingVisuals.length}</strong><span>个动作已覆盖</span><button class="btn primary" data-action="download-all-movements" data-busy-label="正在合成…">下载全部动作卡</button></div></div>` +
-    `<section class="panel movement-filters" aria-label="筛选动作"><div><label class="label" for="movement-query">搜索动作</label><input id="movement-query" class="field" type="search" value="${esc(state.movementQuery)}" placeholder="例如：臀推、背部、哑铃" data-movement-query></div><div><label class="label" for="movement-group">训练分类</label><select id="movement-group" class="field" data-movement-group><option value="all">全部分类</option>${groups.map(group => `<option value="${esc(group)}" ${state.movementGroup === group ? "selected" : ""}>${esc(group)}</option>`).join("")}</select></div><div class="filter-result"><strong data-movement-count>${filteredCount}</strong><span>个匹配动作</span></div></section>` +
+  const filteredCount = trainingVisuals.filter(item => matchesMovement(item, state.movementQuery, state.movementGroup, state.movementFormulaId)).length;
+  return `<section class="section library-panel" role="tabpanel" aria-label="动作素材"><div class="library-summary movement-summary"><div><p class="eyebrow">强化动作素材库 · 原创图片</p><h2>${trainingVisuals.length} 个动作，都有经核对的图片、介绍和发布素材</h2><p class="muted">图片已按动作名称、器械和运动方向逐张核对。可下载清晰动作图，或合成 3 张 1080×1440 发布卡与配套文案。</p></div><div class="movement-summary-actions"><strong>${trainingVisuals.length}</strong><span>个强化动作</span><button class="btn primary" data-action="download-all-movements" data-busy-label="正在合成…">下载全部动作卡</button></div></div>${trainingFormulaView()}` +
+    `<section class="panel movement-filters" aria-label="筛选动作"><div><label class="label" for="movement-query">搜索动作</label><input id="movement-query" class="field" type="search" value="${esc(state.movementQuery)}" placeholder="例如：单腿髋铰链、后束、髋内收" data-movement-query></div><div><label class="label" for="movement-group">训练分类</label><select id="movement-group" class="field" data-movement-group><option value="all">全部分类</option>${groups.map(group => `<option value="${esc(group)}" ${state.movementGroup === group ? "selected" : ""}>${esc(group)}</option>`).join("")}</select></div><div><label class="label" for="movement-formula">训练日公式</label><select id="movement-formula" class="field" data-movement-formula><option value="all">全部公式</option>${trainingDayFormulas.map(formula => `<option value="${esc(formula.id)}" ${state.movementFormulaId === formula.id ? "selected" : ""}>${esc(formula.title)}</option>`).join("")}</select></div><div class="filter-result"><strong data-movement-count>${filteredCount}</strong><span>个匹配动作</span></div></section>` +
     `<section id="movement-results">${movementLibraryResultsView()}</section><p class="field-help movement-boundary">动作图用于内容制作与动作辨认，不等于个体化医学建议；发布前仍应检查动作名称、介绍和训练场景是否一致。</p></section>`;
 }
 
@@ -1267,7 +1424,7 @@ function refreshImportedPostsResults() {
 function refreshMovementResults() {
   const results = document.querySelector("#movement-results");
   if (results) results.innerHTML = movementLibraryResultsView();
-  const count = trainingVisuals.filter(item => matchesMovement(item, state.movementQuery, state.movementGroup)).length;
+  const count = trainingVisuals.filter(item => matchesMovement(item, state.movementQuery, state.movementGroup, state.movementFormulaId)).length;
   const countElement = document.querySelector("[data-movement-count]");
   if (countElement) countElement.textContent = String(count);
 }
@@ -1304,6 +1461,7 @@ function bindInputs() {
   document.querySelector("[data-archive-scene]")?.addEventListener("change", event => { state.archiveSceneId = event.target.value; refreshImportedPostsResults(); });
   document.querySelector("[data-movement-query]")?.addEventListener("input", event => { state.movementQuery = event.target.value; refreshMovementResults(); });
   document.querySelector("[data-movement-group]")?.addEventListener("change", event => { state.movementGroup = event.target.value; refreshMovementResults(); });
+  document.querySelector("[data-movement-formula]")?.addEventListener("change", event => { state.movementFormulaId = event.target.value; refreshMovementResults(); });
   document.querySelector("[data-imported-scene]")?.addEventListener("change", event => {
     const postId = event.target.dataset.importedId;
     const sceneId = event.target.value;
@@ -1869,8 +2027,32 @@ if (typeof document !== "undefined") {
     if (action === "reset-movement-filters") {
       state.movementQuery = "";
       state.movementGroup = "all";
+      state.movementFormulaId = "all";
       render();
       toast("动作筛选已清除");
+      return;
+    }
+    if (action === "filter-formula") {
+      const formula = trainingDayFormulas.find(item => item.id === actionButton.dataset.formulaId);
+      if (!formula) return;
+      state.movementQuery = "";
+      state.movementGroup = "all";
+      state.movementFormulaId = formula.id;
+      render();
+      setTimeout(() => document.querySelector("#movement-results")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+      toast(`正在查看「${formula.title}」可用动作`);
+      return;
+    }
+    if (action === "quick-formula-plan") {
+      const formula = trainingDayFormulas.find(item => item.id === actionButton.dataset.formulaId);
+      if (!formula) return;
+      state.plannerAnswers = { goal: formula.goal, duration: "50-60", place: "gym", equipment: "machines", condition: "normal" };
+      state.plannerResult = createTrainingPlan(state.plannerAnswers);
+      state.view = "planner";
+      history.replaceState(null, "", location.pathname);
+      render();
+      setTimeout(() => document.querySelector("#plan-result")?.scrollIntoView({ behavior: "smooth" }), 0);
+      toast(`「${formula.title}」完整训练日已生成`);
       return;
     }
     if (action === "download-movement-image") {
@@ -2015,5 +2197,5 @@ if (typeof document !== "undefined") {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { CARD_WIDTH, CARD_HEIGHT, BACKUP_APP, BACKUP_VERSION, scenes, plannerOptions, exercisePlans, trainingVisuals, importedPosts, trainingVisualsForScene, matchesMovement, movementPublishCopy, createContent, createContentFromVisual, createContentFromImportedPost, importedPostCopy, importedPostShareText, matchesImportedPost, normalizeDeletedImportedPostIds, normalizeImportedPostSceneAssignments, importedPostWithConfirmedScene, activeImportedPosts, normalizeContent, trainingEntryFor, safeTrainingEntry, safeOwnedSourceUrl, localDateKey, dailySceneFor, missionStage, recentMissionDays, safeOfferConfig, recommendScene, createTrainingPlan, scanRisks, fullCopy, publishChecklist, historyStatusGroup, matchesHistoryRecord, scenePerformance, createBackupBundle, parseBackupText, mergeContentRecords, moveItem, nextTrainingEvent, crc32, zipFiles, snapshotData, restoreVersion };
+  module.exports = { CARD_WIDTH, CARD_HEIGHT, BACKUP_APP, BACKUP_VERSION, scenes, plannerOptions, exercisePlans, trainingDayFormulas, trainingVisuals, importedPosts, trainingVisualsForScene, matchesMovement, movementPublishCopy, createContent, createContentFromVisual, createContentFromImportedPost, importedPostCopy, importedPostShareText, matchesImportedPost, normalizeDeletedImportedPostIds, normalizeImportedPostSceneAssignments, importedPostWithConfirmedScene, activeImportedPosts, normalizeContent, trainingEntryFor, safeTrainingEntry, safeOwnedSourceUrl, localDateKey, dailySceneFor, missionStage, recentMissionDays, safeOfferConfig, recommendScene, createTrainingPlan, scanRisks, fullCopy, publishChecklist, historyStatusGroup, matchesHistoryRecord, scenePerformance, createBackupBundle, parseBackupText, mergeContentRecords, moveItem, nextTrainingEvent, crc32, zipFiles, snapshotData, restoreVersion };
 }

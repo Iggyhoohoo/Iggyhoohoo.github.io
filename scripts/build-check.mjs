@@ -13,10 +13,10 @@ for (const file of files) {
   contents[file] = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
 }
 
-assert.match(contents["index.html"], /styles\.css\?v=13/);
+assert.match(contents["index.html"], /styles\.css\?v=14/);
 assert.match(contents["index.html"], /config\.js\?v=1/);
 assert.match(contents["index.html"], /library-data\.js\?v=1/);
-assert.match(contents["index.html"], /app\.js\?v=13/);
+assert.match(contents["index.html"], /app\.js\?v=14/);
 assert.match(contents["app.js"], /CARD_WIDTH = 1080/);
 assert.match(contents["app.js"], /CARD_HEIGHT = 1440/);
 assert.match(contents["app.js"], /当前网站未获权/);
@@ -34,7 +34,11 @@ assert.match(contents["app.js"], /一键转发/);
 assert.match(contents["app.js"], /确认移除/);
 assert.match(contents["app.js"], /未分类，不绑定训练入口/);
 assert.match(contents["app.js"], /确认对应的训练场景/);
-assert.match(contents["app.js"], /8 类/);
+assert.match(contents["app.js"], /12 类/);
+assert.match(contents["app.js"], /中束主动作 1 个×4组/);
+assert.match(contents["app.js"], /纵向拉 1 个×4组/);
+assert.match(contents["app.js"], /单腿膝髋动作 1 个/);
+assert.match(contents["app.js"], /单腿髋铰链 1 个/);
 assert.match(contents["app.js"], /不会因为状态选项换成别的部位/);
 assert.match(contents["app.js"], /legs-balanced-strength/);
 assert.match(contents["app.js"], /20–30 分钟/);
@@ -50,11 +54,11 @@ for (const post of importedPosts) {
     assert.ok(info.size > 10_000, `${image} 必须是可用的历史图片`);
   }
 }
-for (const image of ["glutes-legs-a.png", "legs-core-b.png", "back-c.png", "upper-d.png", "arms-warmup-e.png"]) {
-  const info = await stat(new URL(`../assets/training/atlases/${image}`, import.meta.url));
+for (const image of ["shoulder-lateral-rear-a.png", "shoulder-rear-scap-b.png", "shoulder-stability-c.png", "shoulder-press-cuff-d.png", "back-vertical-a.png", "back-rows-b.png", "single-arm-cable-row.png", "back-accessory-c.png", "glutes-hinge-a.png", "glutes-unilateral-b.png", "glutes-abduction-adduction-c.png", "hamstrings-d.png", "adductors-e.png", "calves-single-leg-f.png"]) {
+  const info = await stat(new URL(`../assets/training/verified/${image}`, import.meta.url));
   assert.ok(info.size > 50_000, `${image} 必须是可用的训练图片`);
 }
 assert.doesNotMatch(Object.values(contents).join("\n"), /sk-(?:proj-)?[A-Za-z0-9_-]{20,}/);
 assert.doesNotMatch(Object.values(contents).join("\n"), /xsec_token|xiaohongshu.*(?:password|cookie)\s*[:=]/i);
 
-console.log("Static production bundle verified: HTML, CSS, JS, 34 owned posts, 67 local archive images, 41 mapped movements, 5 image atlases, export size, capability notice, and secret scan passed.");
+console.log("Static production bundle verified: HTML, CSS, JS, 34 owned posts, 67 local archive images, 54 verified movements, 4 strength-day formulas, 14 verified image sheets, export size, capability notice, and secret scan passed.");
