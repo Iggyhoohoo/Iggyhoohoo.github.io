@@ -13,10 +13,10 @@ for (const file of files) {
   contents[file] = await readFile(new URL(`../${file}`, import.meta.url), "utf8");
 }
 
-assert.match(contents["index.html"], /styles\.css\?v=12/);
+assert.match(contents["index.html"], /styles\.css\?v=13/);
 assert.match(contents["index.html"], /config\.js\?v=1/);
 assert.match(contents["index.html"], /library-data\.js\?v=1/);
-assert.match(contents["index.html"], /app\.js\?v=12/);
+assert.match(contents["index.html"], /app\.js\?v=13/);
 assert.match(contents["app.js"], /CARD_WIDTH = 1080/);
 assert.match(contents["app.js"], /CARD_HEIGHT = 1440/);
 assert.match(contents["app.js"], /当前网站未获权/);
@@ -25,7 +25,10 @@ assert.match(contents["app.js"], /生成我的今日训练/);
 assert.match(contents["app.js"], /发布文案\.txt/);
 assert.match(contents["app.js"], /动作图谱 · 原创示意/);
 assert.match(contents["app.js"], /历史图文、动作介绍和草稿，都放在这里/);
-assert.match(contents["app.js"], /围绕这个动作生成内容/);
+assert.match(contents["app.js"], /生成可编辑内容/);
+assert.match(contents["app.js"], /下载动作图/);
+assert.match(contents["app.js"], /合成发布素材/);
+assert.match(contents["app.js"], /下载全部动作卡/);
 assert.match(contents["app.js"], /我的历史图文/);
 assert.match(contents["app.js"], /一键转发/);
 assert.match(contents["app.js"], /确认移除/);
@@ -47,11 +50,11 @@ for (const post of importedPosts) {
     assert.ok(info.size > 10_000, `${image} 必须是可用的历史图片`);
   }
 }
-for (const image of ["hip-thrust.jpg", "dumbbell-rdl.jpg", "lateral-raise.jpg"]) {
-  const info = await stat(new URL(`../assets/training/${image}`, import.meta.url));
+for (const image of ["glutes-legs-a.png", "legs-core-b.png", "back-c.png", "upper-d.png", "arms-warmup-e.png"]) {
+  const info = await stat(new URL(`../assets/training/atlases/${image}`, import.meta.url));
   assert.ok(info.size > 50_000, `${image} 必须是可用的训练图片`);
 }
 assert.doesNotMatch(Object.values(contents).join("\n"), /sk-(?:proj-)?[A-Za-z0-9_-]{20,}/);
 assert.doesNotMatch(Object.values(contents).join("\n"), /xsec_token|xiaohongshu.*(?:password|cookie)\s*[:=]/i);
 
-console.log("Static production bundle verified: HTML, CSS, JS, 34 owned posts, 67 local archive images, training visuals, export size, capability notice, and secret scan passed.");
+console.log("Static production bundle verified: HTML, CSS, JS, 34 owned posts, 67 local archive images, 41 mapped movements, 5 image atlases, export size, capability notice, and secret scan passed.");

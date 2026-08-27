@@ -10,9 +10,12 @@ const {
   BACKUP_VERSION,
   scenes,
   plannerOptions,
+  exercisePlans,
   trainingVisuals,
   importedPosts,
   trainingVisualsForScene,
+  matchesMovement,
+  movementPublishCopy,
   createContent,
   createContentFromVisual,
   createContentFromImportedPost,
@@ -227,17 +230,37 @@ test("训练时间使用三档实用区间，不再按零散分钟拆分", () =>
   assert.deepEqual(counts, [4, 5, 6]);
 });
 
-test("首页训练图谱包含原创素材、组次、替代动作和场景映射", () => {
-  assert.equal(trainingVisuals.length, 3);
+test("完整动作库覆盖训练计划中的每个动作，并绑定原创图片和场景", () => {
+  const plannedNames = new Set(Object.values(exercisePlans).flat().map(([name]) => name));
+  assert.equal(trainingVisuals.length, 41);
+  assert.equal(trainingVisuals.length, plannedNames.size);
+  assert.deepEqual(new Set(trainingVisuals.map(item => item.name)), plannedNames);
   trainingVisuals.forEach(item => {
-    assert.match(item.image, /^\.\/assets\/training\/.+\.jpg$/);
-    assert.match(item.prescription, /组/);
+    assert.match(item.image, /^\.\/assets\/training\/atlases\/.+\.png$/);
+    assert.ok(Number.isInteger(item.index));
+    assert.ok(item.index >= 0 && item.index < item.columns * item.rows);
+    assert.ok(item.intro.length >= 20);
+    assert.match(item.prescription, /组|分钟/);
     assert.ok(item.alternative.length > 0);
     assert.ok(item.answers.goal);
+    assert.ok(item.sceneIds.length > 0);
   });
-  assert.deepEqual(trainingVisualsForScene("glutes-20-min-low-quads").map(item => item.id), ["hip-thrust", "dumbbell-rdl"]);
-  assert.deepEqual(trainingVisualsForScene("shoulders-low-trap-compensation").map(item => item.id), ["lateral-raise"]);
-  assert.deepEqual(trainingVisualsForScene("first-gym-visit"), []);
+  assert.deepEqual(trainingVisualsForScene("glutes-20-min-low-quads").map(item => item.name), exercisePlans["glutes-20-min-low-quads"].map(([name]) => name));
+  assert.deepEqual(trainingVisualsForScene("first-gym-visit").map(item => item.name), exercisePlans["first-gym-visit"].map(([name]) => name));
+  Object.entries(exercisePlans).forEach(([sceneId, plan]) => assert.deepEqual(trainingVisualsForScene(sceneId).map(item => item.name), plan.map(([name]) => name)));
+  assert.ok(trainingVisualsForScene("glutes-20-min-low-quads").every(item => !/划船|下拉|推胸/.test(item.name)));
+});
+
+test("动作库支持关键词分类筛选并生成完整发布文案", () => {
+  const hipThrust = trainingVisuals.find(item => item.name === "臀推");
+  assert.equal(matchesMovement(hipThrust, "臀", "臀腿"), true);
+  assert.equal(matchesMovement(hipThrust, "划船", "all"), false);
+  assert.equal(matchesMovement(hipThrust, "", "背部"), false);
+  const copy = movementPublishCopy(hipThrust);
+  assert.match(copy, /臀推动作要点/);
+  assert.match(copy, /建议组次/);
+  assert.match(copy, /替代/);
+  assert.match(copy, /#动作讲解/);
 });
 
 test("动作素材可以生成聚焦单个动作的完整内容包", () => {
@@ -248,7 +271,7 @@ test("动作素材可以生成聚焦单个动作的完整内容包", () => {
   assert.match(content.selectedTitle, new RegExp(visual.name));
   assert.match(content.body, new RegExp(visual.intro));
   assert.match(content.body, new RegExp(visual.alternative));
-  assert.equal(new URL(content.trainingEntry).searchParams.get("scene_id"), visual.sceneIds[0]);
+  assert.equal(new URL(content.trainingEntry).searchParams.get("scene_id"), visual.primarySceneId);
   assert.equal(scanRisks([content.body, ...content.cards.map(card => card.body)].join("\n")).length, 0);
 });
 

@@ -147,59 +147,106 @@ const exercisePlans = {
   ]
 };
 
-const trainingVisuals = [
-  {
-    id: "hip-thrust",
-    image: "./assets/training/hip-thrust.jpg",
-    alt: "训练者在健身房完成杠铃臀推，臀部位置以柔和色彩示意主要关注区域",
-    name: "臀推",
-    tag: "臀部 · 髋伸",
-    intro: "以髋伸为主的臀部训练动作，适合放在臀部训练前段作为主动作。",
-    prescription: "3 组 × 10 次",
-    focus: "臀部主导",
-    equipment: "长凳＋杠铃",
-    level: "入门可调整",
-    cue: "脚掌踩稳，顶端停 1 秒；不必为了抬得更高让腰部过度反弓。",
-    alternative: "地面臀桥",
-    sceneIds: ["glutes-20-min-low-quads"],
-    answers: { goal: "glutes", duration: "20-30", place: "gym", equipment: "machines", condition: "normal" }
-  },
-  {
-    id: "dumbbell-rdl",
-    image: "./assets/training/dumbbell-rdl.jpg",
-    alt: "训练者在健身房完成哑铃罗马尼亚硬拉，臀部和大腿后侧以柔和色彩示意主要关注区域",
-    name: "哑铃罗马尼亚硬拉",
-    tag: "臀腿后侧 · 髋铰链",
-    intro: "通过髋铰链训练臀部和大腿后侧，重点是向后移动髋部，而不是向下蹲。",
-    prescription: "3 组 × 10 次",
-    focus: "后侧链",
-    equipment: "一对哑铃",
-    level: "动作学习",
-    cue: "膝盖微屈、髋部向后，哑铃贴近腿；只做到背部能保持稳定的位置。",
-    alternative: "弹力带早安式",
-    sceneIds: ["glutes-20-min-low-quads", "equipment-occupied"],
-    answers: { goal: "glutes", duration: "20-30", place: "gym", equipment: "dumbbell", condition: "normal" }
-  },
-  {
-    id: "lateral-raise",
-    image: "./assets/training/lateral-raise.jpg",
-    alt: "训练者在健身房完成轻哑铃侧平举，肩部外侧以柔和色彩示意主要关注区域",
-    name: "哑铃侧平举",
-    tag: "肩部 · 动作控制",
-    intro: "使用较轻重量练习肩部外侧的动作控制，手臂不需要抬过肩线。",
-    prescription: "3 组 × 12 次",
-    focus: "三角肌外侧",
-    equipment: "轻哑铃",
-    level: "入门可调整",
-    cue: "先减轻重量，肩膀放松，手臂抬到舒服的范围；不承诺完全没有代偿。",
-    alternative: "单臂绳索侧平举",
-    sceneIds: ["shoulders-low-trap-compensation"],
-    answers: { goal: "shoulders", duration: "30-40", place: "gym", equipment: "dumbbell", condition: "normal" }
-  }
+const movementAtlases = [
+  ["./assets/training/atlases/glutes-legs-a.png", 3, 3, ["臀推", "臀桥", "罗马尼亚硬拉", "哑铃罗马尼亚硬拉", "髋外展", "绳索后踢", "45° 髋伸", "腿举", "保加利亚分腿蹲"]],
+  ["./assets/training/atlases/legs-core-b.png", 3, 3, ["坐姿腿举", "坐姿腿弯举", "站姿提踵", "箱式深蹲", "死虫式", "低强度热身", "臀部激活", "腿部动态热身", "全身动态热身"]],
+  ["./assets/training/atlases/back-c.png", 3, 3, ["坐姿划船", "单臂哑铃划船", "哑铃划船", "胸托哑铃划船", "高位下拉", "绳索面拉", "直臂下压", "肩胛热身", "靠墙滑手"]],
+  ["./assets/training/atlases/upper-d.png", 3, 3, ["哑铃侧平举", "单臂绳索侧平举", "坐姿推肩", "反向飞鸟", "轻重量 Y 举", "坐姿推胸", "上斜哑铃卧推", "绳索夹胸", "哑铃地板卧推"]],
+  ["./assets/training/atlases/arms-warmup-e.png", 3, 2, ["绳索下压", "哑铃弯举", "上肢动态热身", "动态热身", "轻松热身"]]
 ];
 
+const movementAtlasByName = Object.fromEntries(movementAtlases.flatMap(([image, columns, rows, names]) => names.map((name, index) => [name, { image, columns, rows, index }])));
+const sceneGoalById = Object.fromEntries(Object.entries(GOAL_SCENE_IDS).map(([goal, sceneId]) => [sceneId, goal]));
+
+function movementGroup(name, focus) {
+  const text = `${name} ${focus}`;
+  if (/热身|激活|靠墙滑手|肩胛热身/.test(text)) return "热身";
+  if (/死虫/.test(text)) return "核心";
+  if (/罗马尼亚|臀推|臀桥|髋|后踢/.test(text)) return "臀腿";
+  if (/腿举|腿弯|深蹲|提踵|分腿蹲/.test(text)) return "腿部";
+  if (/划船|下拉|面拉|直臂/.test(text)) return "背部";
+  if (/侧平举|推肩|反向飞鸟|Y 举/.test(text)) return "肩部";
+  return "胸臂";
+}
+
+function movementEquipment(name, requirement) {
+  if (/臀推/.test(name)) return "长凳＋负重";
+  if (/哑铃/.test(name)) return "哑铃/轻器械";
+  if (/绳索|高位|坐姿|腿举|腿弯|髋外展/.test(name) || requirement === "machines") return "固定器械";
+  return requirement === "dumbbell" ? "哑铃/轻器械" : "徒手或低强度器械";
+}
+
+function movementIntro(name, focus, group) {
+  if (group === "热身") return `${name}用于训练开始前逐步提高活动度，并检查今天完成${focus}相关动作时的真实体感。`;
+  if (group === "核心") return `${name}用于练习呼吸配合与躯干稳定，动作范围以腰背保持舒适为前提。`;
+  return `${name}以${focus}为主要训练方向，适合放进同目标训练计划；图片用于辨认动作，不代表只有一个部位参与。`;
+}
+
+function answersForMovement(sceneId, requirement) {
+  const sceneData = scenes.find(item => item.sceneId === sceneId) || scenes[0];
+  return {
+    goal: sceneGoalById[sceneId] || "full-body",
+    duration: sceneData.durationMinutes <= 30 ? "20-30" : sceneData.durationMinutes <= 40 ? "30-40" : "50-60",
+    place: sceneData.environment === "在家" ? "home" : "gym",
+    equipment: requirement === "machines" ? "machines" : requirement === "dumbbell" ? "dumbbell" : "none",
+    condition: sceneId === "period-normal-day" ? "period-normal" : sceneId === "return-after-week-off" ? "low" : "normal"
+  };
+}
+
+function primarySceneForMovement(group, sceneIds) {
+  const preferredByGroup = {
+    臀腿: "glutes-20-min-low-quads",
+    腿部: "legs-balanced-strength",
+    背部: "back-posture-strength",
+    肩部: "shoulders-low-trap-compensation",
+    胸臂: "chest-arms-foundation",
+    核心: "full-body-balanced"
+  };
+  const preferred = preferredByGroup[group];
+  return preferred && sceneIds.includes(preferred) ? preferred : sceneIds[0];
+}
+
+function buildTrainingVisuals() {
+  const movements = new Map();
+  Object.entries(exercisePlans).forEach(([sceneId, plan]) => plan.forEach(([name, prescription, cue, alternative, focus, requirement]) => {
+    const current = movements.get(name);
+    if (current) {
+      if (!current.sceneIds.includes(sceneId)) current.sceneIds.push(sceneId);
+      return;
+    }
+    const atlas = movementAtlasByName[name];
+    if (!atlas) throw new Error(`动作「${name}」缺少图片素材映射`);
+    const group = movementGroup(name, focus);
+    const number = movements.size + 1;
+    movements.set(name, {
+      id: `movement-${String(number).padStart(2, "0")}`,
+      ...atlas,
+      alt: `训练者示范${name}，用于辨认动作姿势与器械位置`,
+      name,
+      group,
+      tag: `${group} · ${focus}`,
+      intro: movementIntro(name, focus, group),
+      prescription,
+      focus,
+      equipment: movementEquipment(name, requirement),
+      level: group === "热身" ? "入门" : requirement === "dumbbell" ? "动作学习" : "入门可调整",
+      cue,
+      alternative,
+      requirement,
+      sceneIds: [sceneId]
+    });
+  }));
+  return [...movements.values()].map(item => {
+    const primarySceneId = primarySceneForMovement(item.group, item.sceneIds);
+    return { ...item, primarySceneId, answers: answersForMovement(primarySceneId, item.requirement) };
+  });
+}
+
+const trainingVisuals = buildTrainingVisuals();
+const featuredTrainingVisuals = ["臀推", "哑铃罗马尼亚硬拉", "哑铃侧平举"].map(name => trainingVisuals.find(item => item.name === name)).filter(Boolean);
+
 function trainingVisualsForScene(sceneId) {
-  return trainingVisuals.filter(item => item.sceneIds.includes(sceneId));
+  return (exercisePlans[sceneId] || []).map(([name]) => trainingVisuals.find(item => item.name === name)).filter(Boolean);
 }
 
 function scene(sceneId, contentTheme, trainingGoal, durationMinutes, environment, equipment, todayState, specialRequirements, titles) {
@@ -219,6 +266,8 @@ let state = {
   historyStatus: "all",
   archiveQuery: "",
   archiveSceneId: "all",
+  movementQuery: "",
+  movementGroup: "all",
   archiveDetailId: "",
   archiveImageIndex: 0,
   archiveDeleteTargetId: "",
@@ -648,7 +697,7 @@ function createContent(sceneData, baseHref) {
 }
 
 function createContentFromVisual(visual, baseHref) {
-  const sceneData = scenes.find(item => item.sceneId === visual?.sceneIds?.[0]) || scenes[0];
+  const sceneData = scenes.find(item => item.sceneId === (visual?.primarySceneId || visual?.sceneIds?.[0])) || scenes[0];
   const content = createContent(sceneData, baseHref);
   const titles = [
     `${visual.name}怎么安排？先看这 3 个细节`,
@@ -888,16 +937,25 @@ function progressView(active) {
   return `<ol class="progress" aria-label="内容制作进度">${steps.map((step, index) => `<li class="${index < activeIndex ? "done" : index === activeIndex ? "current" : ""}"><span>${index < activeIndex ? "✓" : step[1]}</span><strong>${step[2]}</strong></li>`).join("")}</ol>`;
 }
 
+function movementImageMarkup(item, className = "", decorative = false) {
+  const column = item.index % item.columns;
+  const row = Math.floor(item.index / item.columns);
+  const x = item.columns <= 1 ? 0 : column / (item.columns - 1) * 100;
+  const y = item.rows <= 1 ? 0 : row / (item.rows - 1) * 100;
+  const accessibility = decorative ? 'aria-hidden="true"' : `role="img" aria-label="${esc(item.alt)}"`;
+  return `<div class="movement-image ${esc(className)}" ${accessibility} style="--movement-image:url('${esc(item.image)}');--movement-size-x:${item.columns * 100}%;--movement-size-y:${item.rows * 100}%;--movement-x:${x}%;--movement-y:${y}%"></div>`;
+}
+
 function trainingVisualCard(item, index = 0) {
-  return `<article class="training-visual-card"><figure class="training-shot"><img src="${esc(item.image)}" alt="${esc(item.alt)}" width="1086" height="1448" loading="${index === 0 ? "eager" : "lazy"}" decoding="async"><figcaption><span>${esc(item.tag)}</span><strong>${esc(item.name)}</strong></figcaption></figure><div class="training-data"><div class="training-data-top"><div><small>建议组次</small><strong>${esc(item.prescription)}</strong></div><span>${esc(item.focus)}</span></div><p>${esc(item.cue)}</p><div class="replacement"><small>器械不合适时</small><strong>${esc(item.alternative)}</strong></div><button class="btn visual-cta" data-action="quick-plan" data-visual-id="${esc(item.id)}">按这个目标生成我的计划</button></div></article>`;
+  return `<article class="training-visual-card"><figure class="training-shot">${movementImageMarkup(item, "training-image")}` + `<figcaption><span>${esc(item.tag)}</span><strong>${esc(item.name)}</strong></figcaption></figure><div class="training-data"><div class="training-data-top"><div><small>建议组次</small><strong>${esc(item.prescription)}</strong></div><span>${esc(item.focus)}</span></div><p>${esc(item.cue)}</p><div class="replacement"><small>器械不合适时</small><strong>${esc(item.alternative)}</strong></div><button class="btn visual-cta" data-action="quick-plan" data-visual-id="${esc(item.id)}">按这个目标生成我的计划</button></div></article>`;
 }
 
 function trainingAtlasView() {
-  return `<section class="section training-atlas"><div class="atlas-heading"><div><p class="eyebrow">动作图谱 · 原创示意</p><h2>先看懂动作，再决定今天怎么练</h2><p>每张图都同时给出动作、建议组次、关注区域和替代方案。不是一张好看的健身照，也不把示意区域说成唯一发力部位。</p></div><button class="btn atlas-cta" data-action="enter-planner">查看全部训练条件</button></div><div class="training-visual-grid">${trainingVisuals.map(trainingVisualCard).join("")}</div><p class="atlas-note">彩色区域是动作关注方向的视觉提示，感受会因动作、重量和个人状态不同而变化。</p></section>`;
+  return `<section class="section training-atlas"><div class="atlas-heading"><div><p class="eyebrow">动作图谱 · 原创示意</p><h2>先看懂动作，再决定今天怎么练</h2><p>先展示 3 个代表动作；完整的 ${trainingVisuals.length} 个动作、介绍和下载工具都在内容库。</p></div><button class="btn atlas-cta" data-action="open-movements">打开完整动作库</button></div><div class="training-visual-grid">${featuredTrainingVisuals.map(trainingVisualCard).join("")}</div><p class="atlas-note">图片用于辨认动作和器械位置，不代表唯一发力区域或训练效果保证。</p></section>`;
 }
 
 function homeView() {
-  return `<section class="home-hero"><div class="home-copy"><span class="badge dark">她开练 · 内容到训练</span><h1>你负责分享，<br>她们从这里开练。</h1><p>一个入口服务两件事：主理人每天准备一篇小红书内容；训练用户回答几个问题，马上拿到今天能做的计划。</p></div><div class="role-grid"><article class="role-card creator-role"><span class="role-number">01</span><p class="eyebrow">给我自己用</p><h2>今天发一条</h2><p>打开即准备今日草稿，编辑、导出图片包、复制完整文案，再去小红书确认发布。</p><ul><li>每天只生成 1 个日更任务</li><li>自动检查风险和素材完整度</li><li>记录连续发布进度</li></ul><button class="btn primary wide" data-action="enter-creator">进入我的日更运营台</button></article><article class="role-card member-role"><span class="role-number">02</span><p class="eyebrow">给姐妹们用</p><h2>看动作，选计划</h2><p>先从动作图里看目标区域、组次和替代方案，再补充时间、地点与今天的状态。</p><div class="member-visual-teaser" aria-hidden="true">${trainingVisuals.map(item => `<img src="${esc(item.image)}" alt="" width="1086" height="1448" decoding="async">`).join("")}</div><button class="btn primary wide" data-action="enter-planner">我是来选训练的</button></article></div></section>${trainingAtlasView()}<section class="section clarity-strip" aria-label="产品工作方式"><div><strong>1 条 / 天</strong><span>主理人日更任务</span></div><div><strong>8 类</strong><span>姐妹端训练目标</span></div><div><strong>3:4</strong><span>轮播图片直接导出</span></div><div><strong>人工确认</strong><span>当前小红书发布方式</span></div></section><section class="section"><div class="section-head"><div><p class="eyebrow">两条清楚的路径</p><h2>内容负责找到人，训练负责留下人</h2></div></div><div class="journey-grid"><article class="panel journey-card"><span>主理人</span><h3>今日草稿 → 发布素材 → 小红书确认</h3><p>工作台每天只突出当日任务；其他场景和历史素材放进内容库，需要时再选。</p></article><article class="panel journey-card"><span>训练用户</span><h3>选择条件 → 获得计划 → 免费开始</h3><p>用户看到的是自己的训练问题，不会看到内容 ID、发布适配器或运营术语。</p></article><article class="panel journey-card"><span>变现</span><h3>免费体验 → 连续计划 → 正式收款入口</h3><p>当前先验证有人愿意开始训练；商品、价格和支付链接配置后，再开启真实付费按钮。</p></article></div></section>`;
+  return `<section class="home-hero"><div class="home-copy"><span class="badge dark">她开练 · 内容到训练</span><h1>你负责分享，<br>她们从这里开练。</h1><p>一个入口服务两件事：主理人每天准备一篇小红书内容；训练用户回答几个问题，马上拿到今天能做的计划。</p></div><div class="role-grid"><article class="role-card creator-role"><span class="role-number">01</span><p class="eyebrow">给我自己用</p><h2>今天发一条</h2><p>打开即准备今日草稿，编辑、导出图片包、复制完整文案，再去小红书确认发布。</p><ul><li>每天只生成 1 个日更任务</li><li>自动检查风险和素材完整度</li><li>记录连续发布进度</li></ul><button class="btn primary wide" data-action="enter-creator">进入我的日更运营台</button></article><article class="role-card member-role"><span class="role-number">02</span><p class="eyebrow">给姐妹们用</p><h2>看动作，选计划</h2><p>先从动作图里看目标区域、组次和替代方案，再补充时间、地点与今天的状态。</p><div class="member-visual-teaser" aria-hidden="true">${featuredTrainingVisuals.map(item => movementImageMarkup(item, "teaser-image", true)).join("")}</div><button class="btn primary wide" data-action="enter-planner">我是来选训练的</button></article></div></section>${trainingAtlasView()}<section class="section clarity-strip" aria-label="产品工作方式"><div><strong>1 条 / 天</strong><span>主理人日更任务</span></div><div><strong>8 类</strong><span>姐妹端训练目标</span></div><div><strong>3:4</strong><span>轮播图片直接导出</span></div><div><strong>人工确认</strong><span>当前小红书发布方式</span></div></section><section class="section"><div class="section-head"><div><p class="eyebrow">两条清楚的路径</p><h2>内容负责找到人，训练负责留下人</h2></div></div><div class="journey-grid"><article class="panel journey-card"><span>主理人</span><h3>今日草稿 → 发布素材 → 小红书确认</h3><p>工作台每天只突出当日任务；其他场景和历史素材放进内容库，需要时再选。</p></article><article class="panel journey-card"><span>训练用户</span><h3>选择条件 → 获得计划 → 免费开始</h3><p>用户看到的是自己的训练问题，不会看到内容 ID、发布适配器或运营术语。</p></article><article class="panel journey-card"><span>变现</span><h3>免费体验 → 连续计划 → 正式收款入口</h3><p>当前先验证有人愿意开始训练；商品、价格和支付链接配置后，再开启真实付费按钮。</p></article></div></section>`;
 }
 
 function creatorView() {
@@ -929,7 +987,7 @@ function planResultView(result) {
   const offer = safeOfferConfig();
   const sceneData = scenes.find(item => item.sceneId === result.sceneId) || scenes[0];
   const visualItems = trainingVisualsForScene(result.sceneId);
-  const visualRail = visualItems.length ? `<div class="plan-visual-rail" aria-label="匹配动作示意">${visualItems.map(item => `<article><img src="${esc(item.image)}" alt="${esc(item.alt)}" width="1086" height="1448" loading="lazy" decoding="async"><div><span>${esc(item.tag)}</span><strong>${esc(item.name)}</strong><small>${esc(item.prescription)} · 替代：${esc(item.alternative)}</small></div></article>`).join("")}</div>` : "";
+  const visualRail = visualItems.length ? `<div class="plan-visual-rail" aria-label="匹配动作示意">${visualItems.map(item => `<article>${movementImageMarkup(item, "plan-image")}<div><span>${esc(item.tag)}</span><strong>${esc(item.name)}</strong><small>${esc(item.prescription)} · 替代：${esc(item.alternative)}</small></div></article>`).join("")}</div>` : "";
   return `<section class="section plan-result" id="plan-result"><div class="section-head"><div><p class="eyebrow">今天适合这样练</p><h2>${esc(result.title)}</h2><p class="muted">${esc(result.reason)}</p></div><span class="badge">约 ${esc(result.durationLabel || `${result.durationMinutes} 分钟`)}</span></div><div class="plan-logic" aria-label="计划匹配说明"><div><small>主训练目标</small><strong>${esc(result.focus)}</strong></div><div><small>状态怎么影响计划</small><strong>${esc(result.conditionNote)}</strong></div><div><small>器械怎么适配</small><strong>${esc(result.equipmentNote)}</strong></div></div>${visualRail}<div class="plan-result-grid"><div class="panel exercise-panel"><ol class="exercise-list">${result.exercises.map((exercise, index) => `<li><span>${String(index + 1).padStart(2, "0")}</span><div><em class="exercise-focus">${esc(exercise.focus)}</em><strong>${esc(exercise.name)}</strong><b>${esc(exercise.prescription)}</b><p>${esc(exercise.cue)}</p><small>${exercise.usedAlternative ? "当前已替换；原动作" : "没有条件时可换"}：${esc(exercise.alternative)}</small></div></li>`).join("")}</ol><div class="notice subtle"><strong>按今天的体感调整</strong><p>训练建议不是医疗诊断。出现明显疼痛、眩晕或异常不适时停止，并按需寻求专业帮助。</p></div><div class="actions"><a class="btn primary" href="${esc(result.trainingEntry)}">免费开始今天训练</a><button class="btn" data-action="reset-plan">重新选择</button></div></div><aside class="panel paid-offer"><span class="badge">连续训练</span><h3>${esc(offer.name)}</h3><p>${esc(offer.summary)}</p><div class="offer-price">${esc(offer.price)}</div><ul><li>根据时间和器械安排每天任务</li><li>每次训练都有替代动作</li><li>先完成免费体验，再决定是否加入</li></ul>${offer.checkoutUrl ? `<a class="btn primary wide" href="${esc(offer.checkoutUrl)}" target="_blank" rel="noopener noreferrer">查看并加入计划</a>` : `<button class="btn primary wide" disabled>正式收款入口待配置</button>`}<p class="field-help">${offer.checkoutUrl ? "支付和交付以正式商品页说明为准。" : "当前不收款，也不会显示假订单或假支付成功。"}</p></aside></div><div class="context-strip"><span>匹配场景：<strong>${esc(sceneData.contentTheme)}</strong></span><span>来源：姐妹自选训练</span><span>数据：当前浏览器本机体验</span></div></section>`;
 }
 
@@ -1028,11 +1086,35 @@ function historyResultsView(allRecords) {
 
 function movementLibraryCard(item, index) {
   const relatedScenes = item.sceneIds.map(sceneId => scenes.find(sceneData => sceneData.sceneId === sceneId)?.contentTheme).filter(Boolean);
-  return `<article class="panel library-movement-card"><figure><img src="${esc(item.image)}" alt="${esc(item.alt)}" width="1086" height="1448" loading="${index === 0 ? "eager" : "lazy"}" decoding="async"><span>${String(index + 1).padStart(2, "0")}</span><figcaption>${esc(item.tag)}</figcaption></figure><div class="movement-copy"><div><p class="eyebrow">${esc(item.focus)}</p><h2>${esc(item.name)}</h2><p class="muted">${esc(item.intro)}</p></div><dl class="movement-facts"><div><dt>建议组次</dt><dd>${esc(item.prescription)}</dd></div><div><dt>器械</dt><dd>${esc(item.equipment)}</dd></div><div><dt>难度</dt><dd>${esc(item.level)}</dd></div></dl><div class="movement-guide"><div><small>动作提示</small><p>${esc(item.cue)}</p></div><div><small>替代动作</small><p>${esc(item.alternative)}</p></div></div><div class="movement-scenes"><small>可用于</small>${relatedScenes.map(title => `<span>${esc(title)}</span>`).join("")}</div><div class="actions compact"><button class="btn primary" data-action="use-visual-content" data-visual-id="${esc(item.id)}">围绕这个动作生成内容</button><button class="btn" data-action="quick-plan" data-visual-id="${esc(item.id)}">生成对应训练计划</button></div></div></article>`;
+  return `<article class="panel library-movement-card">` +
+    `<figure>${movementImageMarkup(item, "library-movement-image")}<span>${String(index + 1).padStart(2, "0")}</span><figcaption>${esc(item.group)}</figcaption></figure>` +
+    `<div class="movement-copy"><div class="movement-title-row"><div><p class="eyebrow">${esc(item.focus)}</p><h2>${esc(item.name)}</h2></div><span>${esc(item.prescription)}</span></div><p class="muted movement-intro">${esc(item.intro)}</p>` +
+    `<dl class="movement-facts"><div><dt>器械</dt><dd>${esc(item.equipment)}</dd></div><div><dt>难度</dt><dd>${esc(item.level)}</dd></div></dl>` +
+    `<details class="movement-details"><summary>查看动作要点与适用场景</summary><div class="movement-guide"><div><small>动作提示</small><p>${esc(item.cue)}</p></div><div><small>替代动作</small><p>${esc(item.alternative)}</p></div></div><div class="movement-scenes"><small>可用于</small>${relatedScenes.map(title => `<span>${esc(title)}</span>`).join("")}</div></details>` +
+    `<div class="movement-downloads"><button class="btn" data-action="download-movement-image" data-visual-id="${esc(item.id)}">下载动作图</button><button class="btn primary" data-action="download-movement-pack" data-visual-id="${esc(item.id)}">合成发布素材</button></div>` +
+    `<div class="movement-secondary"><button class="text-btn" data-action="use-visual-content" data-visual-id="${esc(item.id)}">生成可编辑内容</button><button class="text-btn" data-action="quick-plan" data-visual-id="${esc(item.id)}">生成训练计划</button></div></div></article>`;
+}
+
+function matchesMovement(item, query = "", group = "all") {
+  if (group !== "all" && item.group !== group) return false;
+  const keyword = String(query || "").trim().toLocaleLowerCase("zh-CN");
+  if (!keyword) return true;
+  const sceneTitles = item.sceneIds.map(sceneId => scenes.find(sceneData => sceneData.sceneId === sceneId)?.contentTheme || "");
+  return [item.name, item.group, item.focus, item.equipment, item.cue, item.alternative, ...sceneTitles].join(" ").toLocaleLowerCase("zh-CN").includes(keyword);
+}
+
+function movementLibraryResultsView() {
+  const filtered = trainingVisuals.filter(item => matchesMovement(item, state.movementQuery, state.movementGroup));
+  if (!filtered.length) return `<section class="panel empty-state compact-empty"><span>0</span><h2>没有匹配的动作</h2><p class="muted">换一个动作名、训练部位或器械关键词。</p><button class="btn" data-action="reset-movement-filters">清除筛选</button></section>`;
+  return `<div class="movement-library-grid">${filtered.map(movementLibraryCard).join("")}</div>`;
 }
 
 function movementLibraryView() {
-  return `<section class="section library-panel" role="tabpanel" aria-label="动作素材"><div class="library-summary"><div><p class="eyebrow">动作素材 · 原创图片</p><h2>图片、动作和介绍放在同一张卡里</h2><p class="muted">不需要再去不同页面找素材。每个动作都能直接转成一篇内容，或生成对应的训练计划。</p></div><div><strong>${trainingVisuals.length}</strong><span>个可直接使用的动作</span></div></div><div class="movement-library-grid">${trainingVisuals.map(movementLibraryCard).join("")}</div><p class="field-help">彩色区域只作动作关注方向提示，不代表唯一发力区域或效果保证。后续新增图片时，可继续按同样的数据结构扩充。</p></section>`;
+  const groups = [...new Set(trainingVisuals.map(item => item.group))];
+  const filteredCount = trainingVisuals.filter(item => matchesMovement(item, state.movementQuery, state.movementGroup)).length;
+  return `<section class="section library-panel" role="tabpanel" aria-label="动作素材"><div class="library-summary movement-summary"><div><p class="eyebrow">完整动作素材库 · 原创图片</p><h2>${trainingVisuals.length} 个动作，都有图片、介绍和可下载素材</h2><p class="muted">单独下载清晰动作图，或一键合成 3 张 1080×1440 发布卡与配套文案。所有下载只发生在当前浏览器。</p></div><div class="movement-summary-actions"><strong>${trainingVisuals.length}</strong><span>个动作已覆盖</span><button class="btn primary" data-action="download-all-movements" data-busy-label="正在合成…">下载全部动作卡</button></div></div>` +
+    `<section class="panel movement-filters" aria-label="筛选动作"><div><label class="label" for="movement-query">搜索动作</label><input id="movement-query" class="field" type="search" value="${esc(state.movementQuery)}" placeholder="例如：臀推、背部、哑铃" data-movement-query></div><div><label class="label" for="movement-group">训练分类</label><select id="movement-group" class="field" data-movement-group><option value="all">全部分类</option>${groups.map(group => `<option value="${esc(group)}" ${state.movementGroup === group ? "selected" : ""}>${esc(group)}</option>`).join("")}</select></div><div class="filter-result"><strong data-movement-count>${filteredCount}</strong><span>个匹配动作</span></div></section>` +
+    `<section id="movement-results">${movementLibraryResultsView()}</section><p class="field-help movement-boundary">动作图用于内容制作与动作辨认，不等于个体化医学建议；发布前仍应检查动作名称、介绍和训练场景是否一致。</p></section>`;
 }
 
 function importedPostCard(post, index) {
@@ -1182,6 +1264,14 @@ function refreshImportedPostsResults() {
   if (countElement) countElement.textContent = String(count);
 }
 
+function refreshMovementResults() {
+  const results = document.querySelector("#movement-results");
+  if (results) results.innerHTML = movementLibraryResultsView();
+  const count = trainingVisuals.filter(item => matchesMovement(item, state.movementQuery, state.movementGroup)).length;
+  const countElement = document.querySelector("[data-movement-count]");
+  if (countElement) countElement.textContent = String(count);
+}
+
 function bindInputs() {
   document.querySelectorAll("[data-field]").forEach(element => element.addEventListener("input", event => {
     if (!state.content) return;
@@ -1212,6 +1302,8 @@ function bindInputs() {
   document.querySelector("[data-history-status]")?.addEventListener("change", event => { state.historyStatus = event.target.value; refreshHistoryResults(); });
   document.querySelector("[data-archive-query]")?.addEventListener("input", event => { state.archiveQuery = event.target.value; refreshImportedPostsResults(); });
   document.querySelector("[data-archive-scene]")?.addEventListener("change", event => { state.archiveSceneId = event.target.value; refreshImportedPostsResults(); });
+  document.querySelector("[data-movement-query]")?.addEventListener("input", event => { state.movementQuery = event.target.value; refreshMovementResults(); });
+  document.querySelector("[data-movement-group]")?.addEventListener("change", event => { state.movementGroup = event.target.value; refreshMovementResults(); });
   document.querySelector("[data-imported-scene]")?.addEventListener("change", event => {
     const postId = event.target.dataset.importedId;
     const sceneId = event.target.value;
@@ -1295,6 +1387,212 @@ function roundedRect(context, x, y, width, height, radius) {
   context.arcTo(x, y + height, x, y, radius);
   context.arcTo(x, y, x + width, y, radius);
   context.closePath();
+}
+
+const movementImageCache = new Map();
+
+function loadMovementAtlas(item) {
+  if (movementImageCache.has(item.image)) return movementImageCache.get(item.image);
+  const pending = new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error(`「${item.name}」动作图片读取失败`));
+    image.src = item.image;
+  });
+  movementImageCache.set(item.image, pending);
+  return pending;
+}
+
+function drawMovementTile(context, image, item, x, y, width, height) {
+  const tileWidth = image.naturalWidth / item.columns;
+  const tileHeight = image.naturalHeight / item.rows;
+  const sourceX = (item.index % item.columns) * tileWidth;
+  const sourceY = Math.floor(item.index / item.columns) * tileHeight;
+  const sourceRatio = tileWidth / tileHeight;
+  const targetRatio = width / height;
+  let cropX = sourceX;
+  let cropY = sourceY;
+  let cropWidth = tileWidth;
+  let cropHeight = tileHeight;
+  if (sourceRatio > targetRatio) {
+    cropWidth = tileHeight * targetRatio;
+    cropX += (tileWidth - cropWidth) / 2;
+  } else if (sourceRatio < targetRatio) {
+    cropHeight = tileWidth / targetRatio;
+    cropY += (tileHeight - cropHeight) / 2;
+  }
+  context.drawImage(image, cropX, cropY, cropWidth, cropHeight, x, y, width, height);
+}
+
+function canvasBlob(canvas) {
+  return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("图片生成失败")), "image/png"));
+}
+
+function drawWrappedLines(context, text, x, y, maxWidth, lineHeight, maxLines = 8) {
+  const lines = wrapText(context, text, maxWidth).slice(0, maxLines);
+  lines.forEach((line, index) => context.fillText(line, x, y + index * lineHeight));
+  return y + lines.length * lineHeight;
+}
+
+function movementPublishCopy(item) {
+  const sceneTitles = item.sceneIds.map(sceneId => scenes.find(sceneData => sceneData.sceneId === sceneId)?.contentTheme).filter(Boolean);
+  const title = `${item.name}动作要点｜组次和替代方案`;
+  const body = `${item.name}\n\n${item.intro}\n\n建议组次：${item.prescription}\n动作提示：${item.cue}\n器械不合适时：${item.alternative}\n\n可放进：${sceneTitles.join("、")}。动作感受会因重量、活动范围和个人状态而变化，不需要为了追次数硬撑。出现明显疼痛或异常不适时停止训练。`;
+  const topics = ["她开练", "女生健身", item.name, item.group, "动作讲解"].map(topic => `#${topic}`).join(" ");
+  return `${title}\n\n${body}\n\n${topics}\n\n评论区引导：你更需要这个动作的器械替代，还是完整训练顺序？`;
+}
+
+function movementFileStem(item) {
+  return item.name.replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, "-");
+}
+
+async function movementImageBlob(item) {
+  const image = await loadMovementAtlas(item);
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 1080;
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#ebe6dc";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  drawMovementTile(context, image, item, 0, 0, canvas.width, canvas.height);
+  return canvasBlob(canvas);
+}
+
+async function movementCardBlob(item, variant = 0) {
+  const image = await loadMovementAtlas(item);
+  const canvas = document.createElement("canvas");
+  canvas.width = CARD_WIDTH;
+  canvas.height = CARD_HEIGHT;
+  const context = canvas.getContext("2d");
+  context.fillStyle = variant === 1 ? "#edf3ee" : variant === 2 ? "#f4ead6" : "#f6f4ee";
+  context.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+  context.fillStyle = "#355f50";
+  context.font = '700 30px "PingFang SC", "Microsoft YaHei", sans-serif';
+  context.fillText("她开练 · 动作素材", 70, 80);
+
+  if (variant === 0) {
+    context.fillStyle = "#18251f";
+    context.font = '800 78px "PingFang SC", "Microsoft YaHei", sans-serif';
+    drawWrappedLines(context, item.name, 70, 185, 940, 92, 2);
+    context.fillStyle = "#c76853";
+    context.font = '700 32px "PingFang SC", "Microsoft YaHei", sans-serif';
+    context.fillText(item.tag, 70, 275);
+    context.save();
+    roundedRect(context, 70, 320, 940, 940, 42);
+    context.clip();
+    drawMovementTile(context, image, item, 70, 320, 940, 940);
+    context.restore();
+    context.fillStyle = "#18251f";
+    context.font = '800 38px "PingFang SC", "Microsoft YaHei", sans-serif';
+    context.fillText(item.prescription, 70, 1340);
+    context.fillStyle = "rgba(24,37,31,.58)";
+    context.font = '500 26px "PingFang SC", "Microsoft YaHei", sans-serif';
+    context.textAlign = "right";
+    context.fillText("保存后可直接作为 3:4 轮播封面", 1010, 1340);
+    context.textAlign = "left";
+  } else if (variant === 1) {
+    context.save();
+    roundedRect(context, 70, 120, 390, 390, 34);
+    context.clip();
+    drawMovementTile(context, image, item, 70, 120, 390, 390);
+    context.restore();
+    context.fillStyle = "#c76853";
+    context.font = '700 28px "PingFang SC", "Microsoft YaHei", sans-serif';
+    context.fillText(item.group, 510, 155);
+    context.fillStyle = "#18251f";
+    context.font = '800 58px "PingFang SC", "Microsoft YaHei", sans-serif';
+    drawWrappedLines(context, item.name, 510, 230, 500, 68, 2);
+    context.fillStyle = "rgba(24,37,31,.68)";
+    context.font = '500 30px "PingFang SC", "Microsoft YaHei", sans-serif';
+    drawWrappedLines(context, item.intro, 510, 390, 500, 45, 3);
+    [["建议组次", item.prescription], ["器械", item.equipment], ["关注方向", item.focus]].forEach(([label, value], index) => {
+      const x = 70 + index * 320;
+      context.fillStyle = "rgba(255,255,255,.82)";
+      roundedRect(context, x, 560, 300, 150, 26);
+      context.fill();
+      context.fillStyle = "rgba(24,37,31,.52)";
+      context.font = '600 24px "PingFang SC", "Microsoft YaHei", sans-serif';
+      context.fillText(label, x + 26, 605);
+      context.fillStyle = "#18251f";
+      context.font = '800 30px "PingFang SC", "Microsoft YaHei", sans-serif';
+      drawWrappedLines(context, value, x + 26, 655, 248, 38, 2);
+    });
+    context.fillStyle = "#c76853";
+    context.font = '800 30px "PingFang SC", "Microsoft YaHei", sans-serif';
+    context.fillText("动作提示", 70, 805);
+    context.fillStyle = "#18251f";
+    context.font = '650 42px "PingFang SC", "Microsoft YaHei", sans-serif';
+    drawWrappedLines(context, item.cue, 70, 870, 940, 60, 5);
+    context.fillStyle = "rgba(255,255,255,.82)";
+    roundedRect(context, 70, 1160, 940, 160, 28);
+    context.fill();
+    context.fillStyle = "#c76853";
+    context.font = '700 26px "PingFang SC", "Microsoft YaHei", sans-serif';
+    context.fillText("器械不合适时", 100, 1210);
+    context.fillStyle = "#18251f";
+    context.font = '800 40px "PingFang SC", "Microsoft YaHei", sans-serif';
+    context.fillText(item.alternative, 100, 1275);
+  } else {
+    context.fillStyle = "#18251f";
+    context.font = '800 66px "PingFang SC", "Microsoft YaHei", sans-serif';
+    context.fillText(`${item.name}怎么安排？`, 70, 180);
+    context.fillStyle = "rgba(24,37,31,.7)";
+    context.font = '500 36px "PingFang SC", "Microsoft YaHei", sans-serif';
+    drawWrappedLines(context, item.intro, 70, 265, 940, 54, 4);
+    context.save();
+    roundedRect(context, 70, 500, 450, 450, 36);
+    context.clip();
+    drawMovementTile(context, image, item, 70, 500, 450, 450);
+    context.restore();
+    context.fillStyle = "#18251f";
+    context.font = '800 34px "PingFang SC", "Microsoft YaHei", sans-serif';
+    context.fillText("放回完整训练里", 580, 550);
+    context.fillStyle = "rgba(24,37,31,.7)";
+    context.font = '500 30px "PingFang SC", "Microsoft YaHei", sans-serif';
+    const sceneTitles = item.sceneIds.map(sceneId => scenes.find(sceneData => sceneData.sceneId === sceneId)?.contentTheme).filter(Boolean).slice(0, 4);
+    drawWrappedLines(context, sceneTitles.map(title => `• ${title}`).join("\n"), 580, 620, 430, 50, 7);
+    context.fillStyle = "#18251f";
+    roundedRect(context, 70, 1030, 940, 245, 32);
+    context.fill();
+    context.fillStyle = "#ffffff";
+    context.font = '800 34px "PingFang SC", "Microsoft YaHei", sans-serif';
+    context.fillText("训练边界", 110, 1095);
+    context.fillStyle = "rgba(255,255,255,.75)";
+    context.font = '500 29px "PingFang SC", "Microsoft YaHei", sans-serif';
+    drawWrappedLines(context, "图片用于辨认动作，不代表只有一个部位参与。动作感受因人而异，明显疼痛或异常不适时停止训练。", 110, 1155, 860, 46, 4);
+    context.fillStyle = "rgba(24,37,31,.55)";
+    context.font = '500 25px "PingFang SC", "Microsoft YaHei", sans-serif';
+    context.fillText("发布前请核对动作与场景；不包装成医疗诊断。", 70, 1360);
+  }
+  return canvasBlob(canvas);
+}
+
+async function exportMovementImage(item) {
+  download(await movementImageBlob(item), `${movementFileStem(item)}-动作图.png`);
+}
+
+async function exportMovementPack(item) {
+  const files = [];
+  for (let variant = 0; variant < 3; variant += 1) {
+    const blob = await movementCardBlob(item, variant);
+    files.push({ name: `${String(variant + 1).padStart(2, "0")}-${["动作封面", "动作要点", "训练安排"][variant]}.png`, data: new Uint8Array(await blob.arrayBuffer()) });
+  }
+  files.push({ name: "发布文案.txt", data: new TextEncoder().encode(movementPublishCopy(item)) });
+  download(zipFiles(files), `${movementFileStem(item)}-发布素材.zip`);
+  return files.length - 1;
+}
+
+async function exportAllMovementCards() {
+  const files = [];
+  for (let index = 0; index < trainingVisuals.length; index += 1) {
+    const item = trainingVisuals[index];
+    const blob = await movementCardBlob(item, 0);
+    files.push({ name: `${String(index + 1).padStart(2, "0")}-${movementFileStem(item)}.png`, data: new Uint8Array(await blob.arrayBuffer()) });
+  }
+  const indexText = trainingVisuals.map((item, index) => `${index + 1}. ${item.name}｜${item.prescription}｜${item.cue}｜替代：${item.alternative}`).join("\n");
+  files.push({ name: "动作索引.txt", data: new TextEncoder().encode(indexText) });
+  download(zipFiles(files), `她开练-${trainingVisuals.length}个动作卡.zip`);
+  return trainingVisuals.length;
 }
 
 function cardBlob(content, index) {
@@ -1394,7 +1692,7 @@ function duplicateContent(content) {
 
 async function runAction(button, task) {
   const previous = button?.textContent;
-  if (button) button.disabled = true;
+  if (button) { button.disabled = true; button.textContent = button.dataset.busyLabel || "处理中…"; }
   try { await task(); } catch (error) { toast(error?.message || "操作失败，请重试"); }
   finally { if (button && document.contains(button)) { button.disabled = false; button.textContent = previous; } }
 }
@@ -1480,6 +1778,7 @@ if (typeof document !== "undefined") {
     if (actionButton.classList.contains("archive-dialog-backdrop") && event.target !== actionButton) return;
     if (action === "enter-creator") { ensureDailyDraft(); state.view = "creator"; render(); scrollTo(0, 0); toast("今天的内容已经准备好"); return; }
     if (action === "enter-planner") { state.view = "planner"; render(); scrollTo(0, 0); return; }
+    if (action === "open-movements") { state.view = "history"; state.libraryTab = "movements"; render(); scrollTo(0, 0); return; }
     if (action === "view-imported-post") {
       const post = activeImportedPosts().find(item => item.id === actionButton.dataset.importedId);
       if (!post) { toast("这篇内容已不在当前内容库"); return; }
@@ -1565,6 +1864,29 @@ if (typeof document !== "undefined") {
       const post = importedPosts.find(item => item.id === actionButton.dataset.importedId);
       if (!post) { toast("暂时没有找到这篇历史图文"); return; }
       await runAction(actionButton, async () => { const count = await exportImportedPost(post); toast(`${count} 张历史原图和原文已打包`); });
+      return;
+    }
+    if (action === "reset-movement-filters") {
+      state.movementQuery = "";
+      state.movementGroup = "all";
+      render();
+      toast("动作筛选已清除");
+      return;
+    }
+    if (action === "download-movement-image") {
+      const visual = trainingVisuals.find(item => item.id === actionButton.dataset.visualId);
+      if (!visual) { toast("暂时没有找到这个动作素材"); return; }
+      await runAction(actionButton, async () => { await exportMovementImage(visual); toast(`「${visual.name}」清晰动作图已下载`); });
+      return;
+    }
+    if (action === "download-movement-pack") {
+      const visual = trainingVisuals.find(item => item.id === actionButton.dataset.visualId);
+      if (!visual) { toast("暂时没有找到这个动作素材"); return; }
+      await runAction(actionButton, async () => { const count = await exportMovementPack(visual); toast(`${count} 张 1080×1440 发布卡和文案已打包`); });
+      return;
+    }
+    if (action === "download-all-movements") {
+      await runAction(actionButton, async () => { const count = await exportAllMovementCards(); toast(`${count} 个 1080×1440 动作卡已打包`); });
       return;
     }
     if (action === "use-visual-content") {
@@ -1693,5 +2015,5 @@ if (typeof document !== "undefined") {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { CARD_WIDTH, CARD_HEIGHT, BACKUP_APP, BACKUP_VERSION, scenes, plannerOptions, exercisePlans, trainingVisuals, importedPosts, trainingVisualsForScene, createContent, createContentFromVisual, createContentFromImportedPost, importedPostCopy, importedPostShareText, matchesImportedPost, normalizeDeletedImportedPostIds, normalizeImportedPostSceneAssignments, importedPostWithConfirmedScene, activeImportedPosts, normalizeContent, trainingEntryFor, safeTrainingEntry, safeOwnedSourceUrl, localDateKey, dailySceneFor, missionStage, recentMissionDays, safeOfferConfig, recommendScene, createTrainingPlan, scanRisks, fullCopy, publishChecklist, historyStatusGroup, matchesHistoryRecord, scenePerformance, createBackupBundle, parseBackupText, mergeContentRecords, moveItem, nextTrainingEvent, crc32, zipFiles, snapshotData, restoreVersion };
+  module.exports = { CARD_WIDTH, CARD_HEIGHT, BACKUP_APP, BACKUP_VERSION, scenes, plannerOptions, exercisePlans, trainingVisuals, importedPosts, trainingVisualsForScene, matchesMovement, movementPublishCopy, createContent, createContentFromVisual, createContentFromImportedPost, importedPostCopy, importedPostShareText, matchesImportedPost, normalizeDeletedImportedPostIds, normalizeImportedPostSceneAssignments, importedPostWithConfirmedScene, activeImportedPosts, normalizeContent, trainingEntryFor, safeTrainingEntry, safeOwnedSourceUrl, localDateKey, dailySceneFor, missionStage, recentMissionDays, safeOfferConfig, recommendScene, createTrainingPlan, scanRisks, fullCopy, publishChecklist, historyStatusGroup, matchesHistoryRecord, scenePerformance, createBackupBundle, parseBackupText, mergeContentRecords, moveItem, nextTrainingEvent, crc32, zipFiles, snapshotData, restoreVersion };
 }
